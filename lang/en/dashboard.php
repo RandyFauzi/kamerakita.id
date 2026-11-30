@@ -102,7 +102,7 @@ return array (
     'video_production_target' => 'VIDEO PRODUCTION TARGET',
     'daily_target' => 'Daily Target',
     'weekly_target' => 'Weekly Target',
-    'biweekly_target' => 'Bi-Weekly Target (2 Weeks)',
+    'biweekly_target' => 'Target Per Period',
     'period' => 'Period',
     'monthly_target' => 'Monthly Target',
     'month' => 'Month',

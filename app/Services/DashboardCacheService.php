@@ -17,7 +17,7 @@ class DashboardCacheService
 
     public static function ownerGlobalKey(): string
     {
-        return 'dashboard:owner:global_metrics:v1';
+        return 'dashboard:owner:global_metrics:v2';
     }
 
     public static function workerKey(string $partnerId): string

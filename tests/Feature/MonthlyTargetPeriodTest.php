@@ -99,31 +99,37 @@ class MonthlyTargetPeriodTest extends TestCase
         $this->assertEquals('30 Dec 2026 - 05 Jan 2027', $crossYear['label']);
     }
 
-    public function test_biweekly_target_range_splits_16th_cycle_into_14_days_and_remainder(): void
+    public function test_biweekly_target_range_splits_month_into_period_1_and_period_2(): void
     {
         $service = app(CalculatePartnerMetricsService::class);
 
-        // First 2 weeks: 16 Nov - 29 Nov 2026
-        $bw1Start = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-16'));
-        $this->assertEquals('2026-11-16', $bw1Start['start']->toDateString());
-        $this->assertEquals('2026-11-29', $bw1Start['end']->toDateString());
-        $this->assertEquals('16 Nov - 29 Nov 2026', $bw1Start['label']);
+        // Period 1: 1st - 15th
+        $p1Start = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-01'));
+        $this->assertEquals('2026-11-01', $p1Start['start']->toDateString());
+        $this->assertEquals('2026-11-15', $p1Start['end']->toDateString());
+        $this->assertEquals('01 Nov - 15 Nov 2026', $p1Start['label']);
 
-        $bw1Day10 = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-25'));
-        $this->assertEquals('2026-11-16', $bw1Day10['start']->toDateString());
-        $this->assertEquals('2026-11-29', $bw1Day10['end']->toDateString());
+        $p1End = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-15'));
+        $this->assertEquals('2026-11-01', $p1End['start']->toDateString());
+        $this->assertEquals('2026-11-15', $p1End['end']->toDateString());
 
-        // Second 2 weeks: 30 Nov - 15 Dec 2026
-        $bw2 = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-30'));
-        $this->assertEquals('2026-11-30', $bw2['start']->toDateString());
-        $this->assertEquals('2026-12-15', $bw2['end']->toDateString());
-        $this->assertEquals('30 Nov - 15 Dec 2026', $bw2['label']);
+        // Period 2 (30-day month): 16th - 30th
+        $p2Nov = $service->getBiweeklyTargetRange(Carbon::parse('2026-11-30'));
+        $this->assertEquals('2026-11-16', $p2Nov['start']->toDateString());
+        $this->assertEquals('2026-11-30', $p2Nov['end']->toDateString());
+        $this->assertEquals('16 Nov - 30 Nov 2026', $p2Nov['label']);
 
-        // Cross-year 2nd half: 30 Dec 2026 - 15 Jan 2027
-        $crossBw2 = $service->getBiweeklyTargetRange(Carbon::parse('2027-01-02'));
-        $this->assertEquals('2026-12-30', $crossBw2['start']->toDateString());
-        $this->assertEquals('2027-01-15', $crossBw2['end']->toDateString());
-        $this->assertEquals('30 Dec 2026 - 15 Jan 2027', $crossBw2['label']);
+        // Period 2 (31-day month): 16th - 31st
+        $p2Dec = $service->getBiweeklyTargetRange(Carbon::parse('2026-12-20'));
+        $this->assertEquals('2026-12-16', $p2Dec['start']->toDateString());
+        $this->assertEquals('2026-12-31', $p2Dec['end']->toDateString());
+        $this->assertEquals('16 Dec - 31 Dec 2026', $p2Dec['label']);
+
+        // Period 2 (February non-leap): 16th - 28th
+        $p2Feb = $service->getBiweeklyTargetRange(Carbon::parse('2027-02-20'));
+        $this->assertEquals('2027-02-16', $p2Feb['start']->toDateString());
+        $this->assertEquals('2027-02-28', $p2Feb['end']->toDateString());
+        $this->assertEquals('16 Feb - 28 Feb 2027', $p2Feb['label']);
     }
 
     public function test_global_metrics_sums_monthly_target_only_within_16th_to_15th_window(): void

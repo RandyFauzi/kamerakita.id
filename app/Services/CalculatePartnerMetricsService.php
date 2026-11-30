@@ -444,28 +444,22 @@ class CalculatePartnerMetricsService
     }
 
     /**
-     * Get the rolling 14-day (bi-weekly) target window anchored to the 16th of the monthly cycle.
-     * Days 0-13 map to the first 2 weeks (16th..16th+13); day 14+ maps to the remainder up to the 15th cutoff.
+     * Get the semi-monthly target period:
+     * Period 1: 1st - 15th of the month.
+     * Period 2: 16th - last day of the month.
      *
      * @return array{start: Carbon, end: Carbon, label: string}
      */
     public function getBiweeklyTargetRange(?Carbon $referenceDate = null): array
     {
         $now = ($referenceDate ? $referenceDate->copy() : now('Asia/Makassar'))->startOfDay();
-        $monthlyPeriod = $this->getMonthlyTargetRange($now);
-        $monthlyStart = $monthlyPeriod['start'];
-        $monthlyEnd = $monthlyPeriod['end'];
 
-        $daysSinceStart = (int) $monthlyStart->diffInDays($now);
-        if ($daysSinceStart < 14) {
-            $start = $monthlyStart->copy()->startOfDay();
-            $end = $start->copy()->addDays(13)->endOfDay();
-            if ($end->greaterThan($monthlyEnd)) {
-                $end = $monthlyEnd->copy();
-            }
+        if ($now->day <= 15) {
+            $start = $now->copy()->startOfMonth()->startOfDay();
+            $end = $now->copy()->startOfMonth()->day(15)->endOfDay();
         } else {
-            $start = $monthlyStart->copy()->addDays(14)->startOfDay();
-            $end = $monthlyEnd->copy();
+            $start = $now->copy()->startOfMonth()->day(16)->startOfDay();
+            $end = $now->copy()->endOfMonth()->endOfDay();
         }
 
         $label = $start->year === $end->year
