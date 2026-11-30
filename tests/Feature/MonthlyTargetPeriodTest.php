@@ -221,7 +221,7 @@ class MonthlyTargetPeriodTest extends TestCase
                 ->assertSeeText('/ 450 Jam')
                 ->assertSeeText('Target Mingguan')
                 ->assertSeeText('/ 2.000 Jam')
-                ->assertSeeText('Target Per 2 Minggu')
+                ->assertSeeText('Target Per Periode')
                 ->assertSeeText('/ 4.000 Jam')
                 ->assertSeeText('Target Bulanan')
                 ->assertSeeText('/ 8.000 Jam')
