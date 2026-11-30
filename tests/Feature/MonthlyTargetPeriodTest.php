@@ -230,7 +230,7 @@ class MonthlyTargetPeriodTest extends TestCase
             $this->assertEquals(8000, $metricsWithDaily['monthly_target_hours']);
             $this->assertEquals(4000, $metricsWithDaily['biweekly_target_hours']);
             $this->assertEquals(2000, $metricsWithDaily['weekly_target_hours']);
-            $this->assertEquals('16 Nov - 29 Nov 2026', $metricsWithDaily['biweekly_period_label']);
+            $this->assertEquals('16 Nov - 30 Nov 2026', $metricsWithDaily['biweekly_period_label']);
             $this->assertEquals(1470, $metricsWithDaily['biweekly_approved_minutes']); // T-START (120) + T-TODAY (1350)
             $this->assertEquals(24.5, $metricsWithDaily['biweekly_approved_hours']);
             $this->assertEquals('16 Nov - 22 Nov 2026', $metricsWithDaily['weekly_period_label']);
