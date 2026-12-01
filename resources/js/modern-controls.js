@@ -31,8 +31,10 @@ function positionPopover(popover, trigger, minWidth = 240, maxWidth = 340) {
     const width = Math.min(Math.max(rect.width, minWidth), Math.min(maxWidth, vw - 16));
 
     popover.style.width = `${width}px`;
-    popover.style.visibility = 'hidden';
-    document.body.appendChild(popover);
+    if (popover.parentNode !== document.body) {
+        popover.style.visibility = 'hidden';
+        document.body.appendChild(popover);
+    }
 
     const popRect = popover.getBoundingClientRect();
     const spaceBelow = vh - rect.bottom;
@@ -62,7 +64,8 @@ function positionPopover(popover, trigger, minWidth = 240, maxWidth = 340) {
     });
 }
 
-function attachGlobalDismiss(trigger, popover, onClose) {
+function attachGlobalDismiss(trigger, popover, onClose, reposition = null) {
+    const openedAt = Date.now();
     const handleOutside = (event) => {
         if (!popover.contains(event.target) && !trigger.contains(event.target)) {
             closeActivePopover();
@@ -74,8 +77,26 @@ function attachGlobalDismiss(trigger, popover, onClose) {
             trigger.focus();
         }
     };
-    const handleViewportChange = () => {
-        closeActivePopover();
+    const handleViewportChange = (event) => {
+        // Never close when scrolling inside the dropdown list itself
+        if (event && event.type === 'scroll' && event.target instanceof Node && popover.contains(event.target)) {
+            return;
+        }
+        // Ignore immediate scroll/resize side-effects from scrollIntoView or virtual keyboard
+        if (Date.now() - openedAt < 250) {
+            if (typeof reposition === 'function') {
+                requestAnimationFrame(() => reposition());
+            }
+            return;
+        }
+        const rect = trigger.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) {
+            closeActivePopover();
+            return;
+        }
+        if (typeof reposition === 'function') {
+            requestAnimationFrame(() => reposition());
+        }
     };
 
     document.addEventListener('pointerdown', handleOutside, true);
@@ -275,14 +296,25 @@ function enhanceSelect(select) {
         if (selectedEl) {
             selectedEl.scrollIntoView({ block: 'nearest' });
         }
-        if (searchInput) {
-            setTimeout(() => searchInput.focus(), 20);
+        if (searchInput && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+            setTimeout(() => {
+                try {
+                    searchInput.focus({ preventScroll: true });
+                } catch {
+                    searchInput.focus();
+                }
+            }, 20);
         }
 
-        attachGlobalDismiss(trigger, popover, () => {
-            trigger.classList.remove('is-open');
-            trigger.setAttribute('aria-expanded', 'false');
-        });
+        attachGlobalDismiss(
+            trigger,
+            popover,
+            () => {
+                trigger.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+            },
+            () => positionPopover(popover, trigger, 210, 360)
+        );
     });
 }
 
