@@ -295,6 +295,8 @@ class PaymentCycleCsvImporter
         $sheets = $spreadsheet->getAllSheets();
         $preferred = trim((string) $preferredSheet);
 
+        $normalize = static fn (string $name): string => trim((string) preg_replace('/[\s_-]+/', ' ', strtolower(trim($name))));
+
         if ($preferred !== '') {
             foreach ($sheets as $sheet) {
                 if (strcasecmp(trim($sheet->getTitle()), $preferred) === 0) {
@@ -302,7 +304,7 @@ class PaymentCycleCsvImporter
                 }
             }
 
-            if (! in_array(strtolower($preferred), ['kamerakita-id', 'kamerakita-ai'], true)) {
+            if (! in_array($normalize($preferred), ['kamerakita id', 'kamerakita ai'], true)) {
                 $available = implode(', ', array_map(fn ($s) => $s->getTitle(), $sheets));
                 throw ValidationException::withMessages([
                     'excel_file' => "Sheet \"{$preferred}\" tidak ditemukan di file Excel. Sheet tersedia: {$available}.",
@@ -310,18 +312,23 @@ class PaymentCycleCsvImporter
             }
         }
 
-        // Only read 1 exact target sheet: prioritize "kamerakita-id", then "kamerakita-ai"
-        foreach (['kamerakita-id', 'kamerakita-ai'] as $targetName) {
+        // Prioritize "kamerakita-id" / "KameraKita ID", then "kamerakita-ai" / "KameraKita AI"
+        foreach (['kamerakita id', 'kamerakita ai'] as $targetName) {
             foreach ($sheets as $sheet) {
-                if (strtolower(trim($sheet->getTitle())) === $targetName) {
+                if ($normalize($sheet->getTitle()) === $targetName) {
                     return $sheet;
                 }
             }
         }
 
+        // If the workbook only has 1 sheet (e.g. direct export), use it and validate headers downstream
+        if (count($sheets) === 1) {
+            return $sheets[0];
+        }
+
         $available = implode(', ', array_map(fn ($s) => $s->getTitle(), $sheets));
         throw ValidationException::withMessages([
-            'excel_file' => "Sheet \"kamerakita-id\" tidak ditemukan di file Excel (hanya membaca 1 sheet tersebut). Sheet tersedia: {$available}.",
+            'excel_file' => "Sheet \"kamerakita-id\" / \"KameraKita AI\" tidak ditemukan di file Excel. Sheet tersedia: {$available}.",
         ]);
     }
 
