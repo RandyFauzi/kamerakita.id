@@ -21,6 +21,17 @@
                 </div>
             @endif
             
+            @if($errors->any())
+                <div class="mb-6 p-4 text-sm text-red-800 rounded-xl bg-red-50 border border-red-200 shadow-sm" role="alert">
+                    <p class="font-bold mb-1">Gagal menyimpan perubahan. Periksa input berikut:</p>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="flex flex-col lg:flex-row gap-6">
                 
                 <!-- Kiri: Info Profil (Desktop: Sticky Sidebar) -->
@@ -65,7 +76,13 @@
                     <div class="bg-white rounded-[32px] shadow-sm border border-gray-150 p-4 sm:p-6 lg:p-8">
                         <h3 class="text-lg font-bold text-gray-900 mb-6 hidden lg:block">Edit Data Anggota</h3>
                         
-                        <form action="{{ route('partners.update', $partner) }}" method="POST">
+                        <form
+                            x-data="{ isSubmitting: false }"
+                            @submit="if (isSubmitting) { $event.preventDefault(); return; } isSubmitting = true;"
+                            action="{{ route('partners.update', $partner) }}"
+                            method="POST"
+                            novalidate
+                        >
                             @csrf
                             @method('PUT')
                             
@@ -413,8 +430,17 @@
                                     <a href="{{ route('partners.index') }}" class="inline-flex items-center px-6 py-3 bg-white border border-gray-200 rounded-xl font-semibold text-sm text-gray-700 hover:bg-gray-50 transition shadow-sm">
                                         Batal
                                     </a>
-                                    <button type="submit" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 border border-transparent rounded-xl font-semibold text-sm text-white hover:from-blue-700 hover:to-indigo-700 transition shadow-md shadow-blue-100">
-                                        Simpan Perubahan
+                                    <button
+                                        type="submit"
+                                        :disabled="isSubmitting"
+                                        :class="isSubmitting ? 'opacity-60 cursor-not-allowed' : 'hover:from-blue-700 hover:to-indigo-700'"
+                                        class="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 border border-transparent rounded-xl font-semibold text-sm text-white transition shadow-md shadow-blue-100"
+                                    >
+                                        <svg x-show="isSubmitting" style="display: none;" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'"></span>
                                     </button>
                                 </div>
 
