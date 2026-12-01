@@ -23,8 +23,8 @@
             
             <div class="flex flex-col lg:flex-row gap-6">
                 
-                <!-- Kiri: Info Profil (Desktop: Sidebar) -->
-                <div class="lg:w-1/3 space-y-6">
+                <!-- Kiri: Info Profil (Desktop: Sticky Sidebar) -->
+                <div class="lg:w-1/3 space-y-6 lg:sticky lg:top-6 lg:self-start">
                     <div class="bg-white rounded-[32px] shadow-sm border border-gray-150 p-6 flex flex-col items-center relative overflow-hidden">
                         <!-- Avatar Foto -->
                         <div class="relative w-24 h-24 mb-4 flex items-center justify-center">
@@ -72,7 +72,7 @@
                             <div class="flex flex-col gap-4">
                                 
                                 <!-- Accordion 1: Informasi Identitas -->
-                                <div class="border border-gray-150 rounded-2xl overflow-hidden shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-all duration-300" :class="{'ring-2 ring-blue-100 border-blue-200': activeMenu === 'identitas'}">
+                                <div class="border border-gray-150 rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-colors duration-200" :class="{'ring-2 ring-blue-100 border-blue-200': activeMenu === 'identitas'}">
                                     <div @click="activeMenu = activeMenu === 'identitas' ? null : 'identitas'" class="px-4 py-4 lg:py-5 flex items-center justify-between cursor-pointer group hover:bg-gray-50 transition-colors">
                                         <div class="flex items-center gap-4">
                                             <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
@@ -90,7 +90,7 @@
                                         </svg>
                                     </div>
                                     
-                                    <div x-show="activeMenu === 'identitas'" x-collapse class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30">
+                                    <div x-show="activeMenu === 'identitas'" class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30 rounded-b-2xl">
                                         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <!-- Peran -->
                                             <div>
@@ -177,7 +177,7 @@
                                 </div>
 
                                 <!-- Accordion 2: Informasi Finansial -->
-                                <div class="border border-gray-150 rounded-2xl overflow-hidden shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-all duration-300" :class="{'ring-2 ring-emerald-100 border-emerald-200': activeMenu === 'finansial'}">
+                                <div class="border border-gray-150 rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-colors duration-200" :class="{'ring-2 ring-emerald-100 border-emerald-200': activeMenu === 'finansial'}">
                                     <div @click="activeMenu = activeMenu === 'finansial' ? null : 'finansial'" class="px-4 py-4 lg:py-5 flex items-center justify-between cursor-pointer group hover:bg-gray-50 transition-colors">
                                         <div class="flex items-center gap-4">
                                             <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
@@ -196,7 +196,7 @@
                                         </svg>
                                     </div>
                                     
-                                    <div x-show="activeMenu === 'finansial'" x-collapse class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30">
+                                    <div x-show="activeMenu === 'finansial'" class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30 rounded-b-2xl">
                                         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <!-- Nama Bank -->
                                             <div>
@@ -223,7 +223,7 @@
                                 </div>
 
                                 <!-- Accordion 3: Operasional & Status -->
-                                <div class="border border-gray-150 rounded-2xl overflow-hidden shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-all duration-300" :class="{'ring-2 ring-purple-100 border-purple-200': activeMenu === 'operasional'}">
+                                <div class="border border-gray-150 rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-colors duration-200" :class="{'ring-2 ring-purple-100 border-purple-200': activeMenu === 'operasional'}">
                                     <div @click="activeMenu = activeMenu === 'operasional' ? null : 'operasional'" class="px-4 py-4 lg:py-5 flex items-center justify-between cursor-pointer group hover:bg-gray-50 transition-colors">
                                         <div class="flex items-center gap-4">
                                             <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 group-hover:scale-110 transition-transform">
@@ -242,12 +242,12 @@
                                         </svg>
                                     </div>
                                     
-                                    <div x-show="activeMenu === 'operasional'" x-collapse class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30">
+                                    <div x-show="activeMenu === 'operasional'" class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30 rounded-b-2xl">
                                         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <!-- Pilih Mitra Atasan (Shown only if role is worker) -->
-                                            <div x-show="role === 'worker'" class="animate-in fade-in duration-200">
+                                            <div x-show="role === 'worker'">
                                                 <label for="mitra_parent_id" class="block text-sm font-semibold text-gray-700 mb-1">Pilih Vendor Atasan</label>
-                                                <select name="mitra_parent_id" id="mitra_parent_id" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                                <select name="mitra_parent_id" id="mitra_parent_id" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                                     <option value="">Pilih Atasan (Opsional)...</option>
                                                     @foreach($mitraList as $mitra)
                                                         <option value="{{ $mitra->id }}" {{ old('mitra_parent_id', $partner->mitra_parent_id) == $mitra->id ? 'selected' : '' }}>
@@ -299,7 +299,7 @@
                                                 <label for="group_name" class="block text-sm font-semibold text-gray-700 mb-1">Kelompok / Grup</label>
                                                 <select name="group_name" id="group_name" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
                                                     <option value="" {{ is_null($partner->group_name) ? 'selected' : '' }}>-- Tanpa Grup --</option>
-                                                    @foreach(\App\Models\ActivationCode::select('group_name')->groupBy('group_name')->get() as $code)
+                                                    @foreach(\App\Models\ActivationCode::whereNotNull('group_name')->where('group_name', '!=', '')->select('group_name')->distinct()->orderBy('group_name')->get() as $code)
                                                         <option value="{{ $code->group_name }}" {{ old('group_name', $partner->group_name) === $code->group_name ? 'selected' : '' }}>{{ $code->group_name }}</option>
                                                     @endforeach
                                                 </select>
@@ -357,7 +357,7 @@
                                 </div>
 
                                 <!-- Accordion 4: Profil Pajak (NPWP & PTKP) -->
-                                <div class="border border-gray-150 rounded-2xl overflow-hidden shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-all duration-300" :class="{'ring-2 ring-violet-100 border-violet-200': activeMenu === 'pajak'}">
+                                <div class="border border-gray-150 rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.02)] bg-white transition-colors duration-200" :class="{'ring-2 ring-violet-100 border-violet-200': activeMenu === 'pajak'}">
                                     <div @click="activeMenu = activeMenu === 'pajak' ? null : 'pajak'" class="px-4 py-4 lg:py-5 flex items-center justify-between cursor-pointer group hover:bg-gray-50 transition-colors">
                                         <div class="flex items-center gap-4">
                                             <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-violet-50 flex items-center justify-center text-violet-600 group-hover:scale-110 transition-transform">
@@ -375,7 +375,7 @@
                                         </svg>
                                     </div>
 
-                                    <div x-show="activeMenu === 'pajak'" x-collapse class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30">
+                                    <div x-show="activeMenu === 'pajak'" class="px-5 lg:px-8 pb-6 lg:pb-8 pt-2 border-t border-gray-100 bg-gray-50/30 rounded-b-2xl">
                                         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
                                                 <label for="npwp" class="block text-sm font-semibold text-gray-700 mb-1">NPWP / NITKU (15 atau 16 digit)</label>
