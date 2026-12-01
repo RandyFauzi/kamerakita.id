@@ -10,7 +10,10 @@ use App\Services\PaymentCycleCsvImporter;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ManagePaymentsController extends Controller
@@ -137,31 +140,60 @@ class ManagePaymentsController extends Controller
             'revenue_idr' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
         ]);
 
-        $cycle = $importer->import(
-            file: $request->file('excel_file'),
-            cycleName: $validated['cycle_name'] ?? null,
-            workerRateIdr: (int) ($validated['worker_rate_idr'] ?? self::DEFAULT_WORKER_RATE_IDR),
-            overrideRevenueIdr: isset($validated['revenue_idr']) ? (int) $validated['revenue_idr'] : null,
-            userId: $request->user()?->id,
-            preferredSheet: $validated['sheet_name'] ?? null,
-        );
-
-        $totalEntries = $cycle->entries()->count();
-        $autoCreated = $cycle->entries()->where('was_auto_created', true)->count();
-
-        ActivityLogger::log(
-            'payment_cycle.import',
-            "Mengimpor Excel '{$cycle->name}' ({$totalEntries} akun, {$autoCreated} akun baru otomatis dibuat DB, Total Bayar Rp " . number_format($cycle->total_pay_idr, 0, ',', '.') . ').'
-        );
-
-        $msg = "Berhasil mengimpor {$cycle->name} dari sheet \"{$cycle->source_label}\" ({$totalEntries} akun).";
-        if ($autoCreated > 0) {
-            $msg .= " {$autoCreated} akun yang belum ada di database otomatis dibuat dengan tanda Akun Baru (Auto DB).";
+        $lock = Cache::lock('payments:import:' . ($request->user()?->id ?? 'guest'), 60);
+        if (! $lock->get()) {
+            return redirect()
+                ->route('payments.manage')
+                ->with('error', 'Upload Excel sebelumnya masih diproses. Mohon tunggu sebentar lalu refresh halaman.');
         }
 
-        return redirect()
-            ->route('payments.manage', ['cycle_id' => $cycle->id])
-            ->with('success', $msg);
+        try {
+            $cycle = $importer->import(
+                file: $request->file('excel_file'),
+                cycleName: $validated['cycle_name'] ?? null,
+                workerRateIdr: (int) ($validated['worker_rate_idr'] ?? self::DEFAULT_WORKER_RATE_IDR),
+                overrideRevenueIdr: isset($validated['revenue_idr']) ? (int) $validated['revenue_idr'] : null,
+                userId: $request->user()?->id,
+                preferredSheet: $validated['sheet_name'] ?? null,
+            );
+
+            $totalEntries = $cycle->entries()->count();
+            $autoCreated = $cycle->entries()->where('was_auto_created', true)->count();
+
+            try {
+                ActivityLogger::log(
+                    'payment_cycle.import',
+                    "Mengimpor Excel '{$cycle->name}' ({$totalEntries} akun, {$autoCreated} akun baru otomatis dibuat DB, Total Bayar Rp " . number_format($cycle->total_pay_idr, 0, ',', '.') . ').'
+                );
+            } catch (\Throwable $logError) {
+                Log::warning('ActivityLogger failed after payment cycle import.', ['error' => $logError->getMessage()]);
+            }
+
+            $msg = "Berhasil mengimpor {$cycle->name} dari sheet \"{$cycle->source_label}\" ({$totalEntries} akun).";
+            if ($autoCreated > 0) {
+                $msg .= " {$autoCreated} akun yang belum ada di database otomatis dibuat dengan tanda Akun Baru (Auto DB).";
+            }
+
+            return redirect()
+                ->route('payments.manage', ['cycle_id' => $cycle->id])
+                ->with('success', $msg);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Payment cycle Excel import failed', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Gagal memproses file Excel: ' . $e->getMessage());
+        } finally {
+            $lock->release();
+        }
     }
 
     public function updateCycleFinancials(Request $request, PaymentCycle $cycle)
