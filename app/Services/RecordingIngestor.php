@@ -150,9 +150,9 @@ class RecordingIngestor
             foreach ($records as $i => $rec) {
                 $minutes = static fn (string $minuteKey, string $hourKey): float => round(isset($rec[$minuteKey]) ? (float) $rec[$minuteKey] : (float) $rec[$hourKey] * 60, 6);
                 $approved = $minutes('billable_min', 'billable_hours');
-                $pending = $minutes('pending_min', 'pending_hours');
+                $pending = round($minutes('pending_min', 'pending_hours') + $minutes('deferred_min', 'deferred_hours'), 6);
                 $rejected = $minutes('rejected_min', 'rejected_hours');
-                $deferred = $minutes('deferred_min', 'deferred_hours');
+                $deferred = 0.0;
                 $total = round(isset($rec['duration_min']) ? (float) $rec['duration_min'] : (float) $rec['duration_sec'] / 60, 6);
                 $recordedUtc = CarbonImmutable::parse($rec['recorded_utc'], 'UTC');
                 $localTaskDate = $recordedUtc->timezone('Asia/Makassar')->toDateString();

@@ -51,7 +51,8 @@ class Robotics1618SyncTest extends TestCase
         $this->assertDatabaseCount('recording_import_batches', 1);
         $task = AtlasTask::first();
         $this->assertSame('1618', $task->ingest_source);
-        $this->assertEquals(30, $task->deferred_minutes);
+        $this->assertEquals(30, $task->review_minutes);
+        $this->assertEquals(0, $task->deferred_minutes);
         $this->assertEquals(15, $task->rejected_minutes);
         $this->assertSame('Example QA reason', $task->source_details['rejection_reasons']);
         $this->assertNotNull(DB::table('recording_import_runs')->first()->completed_at);
