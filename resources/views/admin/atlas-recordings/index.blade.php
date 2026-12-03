@@ -118,7 +118,9 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <div>
                         <h3 class="text-base font-bold text-gray-900">Performance Overview</h3>
-                        <p class="text-xs font-medium text-gray-400 mt-1">Approved, Rejected, Pending & Deferred (Dalam Menit)</p>
+                        <p class="text-xs font-medium text-gray-400 mt-1">
+                            {{ ($stats['total_deferred'] ?? 0) > 0 ? 'Approved, Rejected, Pending & Deferred (Dalam Menit)' : 'Approved, Rejected & Pending (Dalam Menit)' }}
+                        </p>
                     </div>
                     @if(count($trend) > 0)
                     <div class="inline-flex bg-gray-100/80 p-1 rounded-xl items-center shadow-inner">
@@ -207,7 +209,9 @@
                     </div>
                 </form>
 
-                <p class="text-sm text-violet-700">Deferred: {{ number_format($stats['total_deferred'], 2) }} menit. Ditampilkan terpisah dari pending dan rejected.</p>
+                @if(($stats['total_deferred'] ?? 0) > 0)
+                    <p class="text-sm text-violet-700 mb-3">Deferred: {{ number_format($stats['total_deferred'], 2) }} menit. Ditampilkan terpisah dari pending dan rejected.</p>
+                @endif
                 <!-- Data Table -->
                 <div class="overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-left text-sm text-gray-600">
@@ -342,7 +346,12 @@
         var parseTaskDate = window.parseTaskDate;
         var chartMonths = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
         window.recordingStatusSeries = function(rows) {
-            return [['Approved', 'approved'], ['Rejected', 'rejected'], ['Pending', 'pending'], ['Deferred', 'deferred']]
+            var statuses = [['Approved', 'approved'], ['Rejected', 'rejected'], ['Pending', 'pending']];
+            var hasDeferred = rows.some(function(row) { return (parseFloat(row.deferred) || 0) > 0; });
+            if (hasDeferred) {
+                statuses.push(['Deferred', 'deferred']);
+            }
+            return statuses
                 .map(function(status) { return { name: status[0], data: rows.map(function(row) { return row[status[1]] || 0; }) }; });
         };
 
