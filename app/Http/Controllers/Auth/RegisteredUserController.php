@@ -64,6 +64,10 @@ class RegisteredUserController extends Controller
             $recruiterPartner = Partner::where('referral_code', $request->referral_code)->first();
         }
 
+        if ($recruiterPartner?->partner_role === Partner::ROLE_MAIN_ACCOUNT && ! app(\App\Services\MainAccountMode::class)->enabled()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['referral_code' => 'Kode referral tidak valid.']);
+        }
+
         $isUnderTeamParent = ($recruiterPartner && $recruiterPartner->isTeamParent());
         $bypassBank = $isUnderTeamParent && $recruiterPartner->bypassesWorkerBankOnboarding();
         $baseHourlyRate = $isUnderTeamParent

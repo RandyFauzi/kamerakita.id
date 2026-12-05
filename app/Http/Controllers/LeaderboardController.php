@@ -48,10 +48,11 @@ class LeaderboardController extends Controller
      */
     public function reset()
     {
+        $revision = app(\App\Services\MainAccountMode::class)->revision();
         foreach (['all', LeaderboardService::CATEGORY_WORKER, LeaderboardService::CATEGORY_MITRA] as $category) {
             foreach ([3, 10] as $limit) {
-                Cache::forget("weekly_leaderboard_v4_{$category}_{$limit}");
-                Cache::forget("alltime_leaderboard_v4_{$category}_{$limit}");
+                Cache::forget("weekly_leaderboard_v5_{$revision}_{$category}_{$limit}");
+                Cache::forget("alltime_leaderboard_v5_{$revision}_{$category}_{$limit}");
             }
         }
 

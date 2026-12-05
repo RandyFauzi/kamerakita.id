@@ -23,6 +23,7 @@ class ExportPayrollDataController extends Controller
         $unpaidReports = VideoWorkReport::with('partner')
             ->where('qc_status', 'approved')
             ->where('payment_status', 'unpaid')
+            ->payableInCurrentMode()
             ->get();
 
         if ($unpaidReports->isEmpty()) {
@@ -181,6 +182,7 @@ class ExportPayrollDataController extends Controller
     {
         $updatedCount = VideoWorkReport::where('qc_status', 'approved')
             ->where('payment_status', 'unpaid')
+            ->payableInCurrentMode()
             ->update(['payment_status' => 'paid']);
 
         if ($updatedCount > 0) {

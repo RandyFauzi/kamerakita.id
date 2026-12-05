@@ -16,6 +16,8 @@ class MainAccountRequestController extends Controller
      */
     public function create(Request $request)
     {
+        abort_unless(app(\App\Services\MainAccountMode::class)->enabled(), 404);
+
         if (!Auth::check()) {
             session(['url.intended' => route('main-account.request')]);
 
@@ -41,6 +43,8 @@ class MainAccountRequestController extends Controller
      */
     public function store(Request $request)
     {
+        abort_unless(app(\App\Services\MainAccountMode::class)->enabled(), 404);
+
         if (!Auth::check()) {
             session(['url.intended' => route('main-account.request')]);
 

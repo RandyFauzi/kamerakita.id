@@ -19,6 +19,7 @@ class ProcessPartnerPayrollService
                 ->where('partner_id', $partner->id)
                 ->where('qc_status', 'approved')
                 ->where('payment_status', 'unpaid')
+                ->payableInCurrentMode()
                 ->get();
 
             $totalApprovedMinutes = $unpaidReports->sum('approved_duration_minutes');
@@ -57,6 +58,7 @@ class ProcessPartnerPayrollService
                 ->where('partner_id', $partner->id)
                 ->where('qc_status', 'approved')
                 ->where('payment_status', 'unpaid')
+                ->payableInCurrentMode()
                 ->exists();
 
             if ($hasUnpaid) {

@@ -297,6 +297,18 @@ class ManagePaymentsController extends Controller
         ]);
 
         $isPaid = $validated['status'] === 'paid';
+        if ($isPaid && ! app(\App\Services\MainAccountMode::class)->enabled()) {
+            $cycleIds = PaymentCycleEntry::whereIn('id', $validated['entry_ids'])->pluck('payment_cycle_id');
+            foreach (PaymentCycle::whereIn('id', $cycleIds)->get() as $cycle) {
+                $held = $this->buildCycleRows($cycle)->contains(
+                    fn (array $row) => $row['payment_held'] && in_array($row['entry_id'], $validated['entry_ids'])
+                );
+
+                if ($held) {
+                    return back()->with('error', 'Pilihan memuat pembayaran yang sedang ditahan untuk pemeriksaan rekening.');
+                }
+            }
+        }
 
         $updated = PaymentCycleEntry::whereIn('id', $validated['entry_ids'])->update([
             'is_paid' => $isPaid,
@@ -342,6 +354,14 @@ class ManagePaymentsController extends Controller
 
         $rows = $this->applyFiltersAndSorting($allRows, $filters);
         $variant = $request->input('variant', 'sheet');
+        if ($rows->contains('payment_held', true)) {
+            $rows = $rows->reject(fn (array $row) => $row['payment_held']);
+            if ($rows->isEmpty()) {
+                return redirect()->route('payments.manage', $request->query())
+                    ->with('error', 'Pembayaran yang dipilih sedang ditahan untuk pemeriksaan rekening.');
+            }
+        }
+
         $slug = $activeCycle ? str()->slug($activeCycle->name) : 'pembayaran';
         $tabSuffix = $filters['tab'] === 'pending' ? '_pending' : '';
         $filename = "pembayaran_{$slug}{$tabSuffix}_{$variant}_" . now('Asia/Makassar')->format('Ymd_His') . '.csv';
@@ -446,8 +466,17 @@ class ManagePaymentsController extends Controller
 
     private function formatUnifiedRow(PaymentCycleEntry $entry, ?Partner $partner): array
     {
-        $role = $partner ? strtolower(trim((string) $partner->partner_role)) : null;
         $parent = $partner?->mitraParent;
+        $mainAccountEnabled = app(\App\Services\MainAccountMode::class)->enabled();
+        $paymentHeld = ! $mainAccountEnabled && ! $entry->is_paid
+            && $parent?->partner_role === Partner::ROLE_MAIN_ACCOUNT;
+        $historical = $entry->is_paid || $entry->cycle?->journal_posted_at !== null;
+        $role = $historical ? $partner?->partner_role : $partner?->effectiveRole();
+
+        if (! $mainAccountEnabled && ! $historical
+            && ($parent?->partner_role === Partner::ROLE_MAIN_ACCOUNT || $partner?->partner_role === Partner::ROLE_MAIN_ACCOUNT)) {
+            $parent = null;
+        }
         $parentRole = $parent ? strtolower(trim((string) $parent->partner_role)) : null;
 
         if (! $partner) {
@@ -477,7 +506,7 @@ class ManagePaymentsController extends Controller
         $bankOwner = null;
         $bankSummary = null;
 
-        if ($bankHolder) {
+        if ($bankHolder && ! $paymentHeld) {
             $isAirtm = $bankHolder->payment_method === 'airtm';
             $bankName = $isAirtm ? 'AirTM' : ($bankHolder->bank_name ?: null);
             $bankNumber = $isAirtm ? $bankHolder->airtm_username : ($bankHolder->bank_account_number ?: null);
@@ -508,6 +537,7 @@ class ManagePaymentsController extends Controller
             'estimated_pending_idr' => (int) round((float) $entry->not_checked_hours * $hourlyRate),
             'was_auto_created' => (bool) $entry->was_auto_created,
             'is_paid' => (bool) $entry->is_paid,
+            'payment_held' => $paymentHeld,
             'paid_at' => $entry->paid_at?->timezone('Asia/Makassar')->format('d M Y H:i'),
             'partner_id' => $partner?->id,
             'mitra_id' => $partner?->mitra_id,
@@ -523,7 +553,7 @@ class ManagePaymentsController extends Controller
             'bank_name' => $bankName,
             'bank_account_number' => $bankNumber,
             'bank_account_owner' => $bankOwner,
-            'bank_summary' => $bankSummary,
+            'bank_summary' => $paymentHeld ? 'Pembayaran ditahan' : $bankSummary,
             'sort_order' => (int) $entry->sort_order,
         ];
     }

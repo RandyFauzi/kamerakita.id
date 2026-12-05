@@ -29,7 +29,7 @@ class SyncMitraWorkersBankAccounts extends Command
         $force = $this->option('force');
         $workers = Partner::whereNotNull('mitra_parent_id')
             ->where('partner_role', 'worker')
-            ->with(['mitraParent', 'user'])
+            ->with(['activeTeamParent', 'user'])
             ->get();
 
         $this->info("Found {$workers->count()} worker(s) under a Mitra.");
@@ -38,7 +38,7 @@ class SyncMitraWorkersBankAccounts extends Command
         $updatedOnboardingCount = 0;
 
         foreach ($workers as $worker) {
-            $mitra = $worker->mitraParent;
+            $mitra = $worker->activeTeamParent;
             if (!$mitra) {
                 continue;
             }

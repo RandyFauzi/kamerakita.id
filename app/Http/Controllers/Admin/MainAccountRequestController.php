@@ -57,6 +57,8 @@ class MainAccountRequestController extends Controller
      */
     public function approve(MainAccountRequest $mainAccountRequest, Request $request)
     {
+        abort_unless(app(\App\Services\MainAccountMode::class)->enabled(), 403);
+
         if ($mainAccountRequest->status !== 'pending') {
             return back()->with('error', 'Permintaan ini sudah pernah diproses sebelumnya.');
         }

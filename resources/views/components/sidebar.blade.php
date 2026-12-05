@@ -136,7 +136,7 @@
                         </a>
                     @endif
 
-                    @if($partner && $partner->isWorker())
+                    @if($partner && $partner->isWorker() && app(\App\Services\MainAccountMode::class)->enabled())
                         <a href="{{ route('main-account.request') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('main-account.*') ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                             <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('main-account.*') ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
@@ -153,7 +153,7 @@
             <!-- GROUP 2: ADMIN OPERASIONAL -->
             @if(Auth::user()->canAccessQcRoom() || Auth::user()->canAccessPayroll() || Auth::user()->canAccessFinanceJournal() || Auth::user()->hasFullAdminAccess())
             @php
-                $isAdminActive = request()->routeIs('video-submissions.*', 'admin.recordings.*', 'admin.finance.*', 'tax.*', 'accounting.*', 'payments.*', 'payroll.*', 'invoices.*', 'partners.*', 'admin.onboardings.*', 'admin.main-account-requests.*', 'admin.password-recoveries.*', 'push-notifications.broadcast.*', 'admin.integrations.mcp.*');
+                $isAdminActive = request()->routeIs('video-submissions.*', 'admin.recordings.*', 'admin.finance.*', 'tax.*', 'accounting.*', 'payments.*', 'payroll.*', 'invoices.*', 'partners.*', 'admin.onboardings.*', 'admin.main-account-requests.*', 'admin.password-recoveries.*', 'push-notifications.broadcast.*', 'admin.integrations.mcp.*', 'admin.settings.*');
             @endphp
             <details name="sidebar-menu" class="group border-t border-gray-100 pt-3" {{ $isAdminActive ? 'open' : '' }}>
                 <summary class="flex items-center justify-between px-3 py-2 cursor-pointer rounded-xl text-[10px] font-bold text-gray-400 uppercase tracking-wider hover:bg-gray-50 transition-colors">
@@ -285,6 +285,10 @@
                             <div class="h-px bg-slate-100 flex-1"></div>
                         </div>
 
+                        <a href="{{ route('admin.settings.index') }}" class="flex items-center rounded-xl px-3 py-2 text-sm font-semibold {{ request()->routeIs('admin.settings.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                            Pengaturan
+                        </a>
+
                         <a href="{{ route('push-notifications.broadcast.index') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('push-notifications.broadcast.*') ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                             <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('push-notifications.broadcast.*') ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -403,13 +407,13 @@
                     <span class="block text-sm font-bold text-gray-900 truncate">{{ Auth::user()->name }}</span>
                     <div class="flex items-center gap-1.5 mt-0.5">
                         <span class="block text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
-                            @if($partner && $partner->partner_role === 'worker')
+                            @if($partner && $partner->effectiveRole() === 'worker')
                                 Kontributor
-                            @elseif($partner && $partner->partner_role === 'mitra')
+                            @elseif($partner && $partner->effectiveRole() === 'mitra')
                                 Mitra (Koordinator)
-                            @elseif($partner && $partner->partner_role === 'main_account')
+                            @elseif($partner && $partner->effectiveRole() === 'main_account')
                                 Main Account
-                            @elseif($partner && $partner->partner_role === 'rekruter')
+                            @elseif($partner && $partner->effectiveRole() === 'rekruter')
                                 Rekruter
                             @else
                                 {{ Auth::user()->roleLabel() }}

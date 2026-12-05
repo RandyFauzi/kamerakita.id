@@ -221,7 +221,9 @@
                             </div>
                         </td>
                         <td class="px-3 py-2">
-                            @if($row['bank_name'] || $row['bank_account_number'])
+                            @if($row['payment_held'])
+                                <span class="text-[11px] font-medium text-amber-700">Pembayaran ditahan</span>
+                            @elseif($row['bank_name'] || $row['bank_account_number'])
                                 <div class="font-mono text-[11px] font-semibold text-slate-800 whitespace-nowrap select-all">
                                     {{ $row['bank_name'] ?? '' }} {{ $row['bank_account_number'] ?? '' }}
                                 </div>

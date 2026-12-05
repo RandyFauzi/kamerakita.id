@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php($mainAccountEnabled = app(\App\Services\MainAccountMode::class)->enabled())
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Leaderboard') }}
@@ -16,7 +17,7 @@
                     <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed"
                        x-text="currentCategory === 'mitra'
                             ? (currentTab === 'weekly' ? 'Akumulasi durasi kerja seluruh anggota Mitra minggu ini.' : 'Akumulasi durasi kerja seluruh anggota Mitra sepanjang waktu.')
-                            : (currentTab === 'weekly' ? 'Peringkat kontributor individu & akumulasi Main Account minggu ini.' : 'Peringkat kontributor individu & akumulasi Main Account sepanjang waktu.')">
+                            : (currentTab === 'weekly' ? '{{ $mainAccountEnabled ? 'Peringkat kontributor individu & akumulasi Main Account minggu ini.' : 'Peringkat kontributor minggu ini.' }}' : '{{ $mainAccountEnabled ? 'Peringkat kontributor individu & akumulasi Main Account sepanjang waktu.' : 'Peringkat kontributor sepanjang waktu.' }}')">
                     </p>
                 </div>
 
@@ -27,7 +28,9 @@
                             :class="currentCategory === 'worker' ? 'bg-white shadow-sm text-sky-700 ring-1 ring-slate-200/70' : 'text-slate-500 hover:text-slate-700'"
                             class="py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all duration-200 flex flex-col items-center justify-center leading-tight">
                         <span>Kategori Worker</span>
-                        <span class="text-[10px] font-medium opacity-75 mt-0.5 hidden sm:inline">Individu &amp; Main Account</span>
+                        @if($mainAccountEnabled)
+                            <span class="text-[10px] font-medium opacity-75 mt-0.5 hidden sm:inline">Individu &amp; Main Account</span>
+                        @endif
                     </button>
                     <button type="button"
                             @click="currentCategory = 'mitra'"

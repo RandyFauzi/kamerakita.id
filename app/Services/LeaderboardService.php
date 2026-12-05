@@ -30,9 +30,9 @@ class LeaderboardService
      */
     public function resolvePartnerCategory(Partner $partner): string
     {
-        $partner->loadMissing('mitraParent');
+        $partner->loadMissing('activeTeamParent');
 
-        if ($partner->isMitra() || ($partner->mitraParent && $partner->mitraParent->isMitra())) {
+        if ($partner->isMitra() || $partner->effectiveTeamParent()?->isMitra()) {
             return self::CATEGORY_MITRA;
         }
 
@@ -48,14 +48,15 @@ class LeaderboardService
     {
         $catKey = $category ?: 'all';
 
-        return Cache::remember("weekly_leaderboard_v4_{$catKey}_{$limit}", 300, function () use ($limit, $category) {
+        $revision = app(MainAccountMode::class)->revision();
+        return Cache::remember("weekly_leaderboard_v5_{$revision}_{$catKey}_{$limit}", 300, function () use ($limit, $category) {
             $range = $this->getCurrentWeekRange();
 
             $results = AtlasTask::selectRaw('atlas_worker_id, SUM(worked_minutes) as total_worked, SUM(approved_minutes) as total_approved')
                 ->whereBetween('task_date', $range)
                 ->groupBy('atlas_worker_id')
                 ->having('total_worked', '>', 0)
-                ->with(['atlasWorker.user.partner.mitraParent.user'])
+                ->with(['atlasWorker.user.partner.activeTeamParent.user'])
                 ->get();
 
             return $this->aggregateByCategory($results, $limit, $category);
@@ -71,11 +72,12 @@ class LeaderboardService
     {
         $catKey = $category ?: 'all';
 
-        return Cache::remember("alltime_leaderboard_v4_{$catKey}_{$limit}", 600, function () use ($limit, $category) {
+        $revision = app(MainAccountMode::class)->revision();
+        return Cache::remember("alltime_leaderboard_v5_{$revision}_{$catKey}_{$limit}", 600, function () use ($limit, $category) {
             $results = AtlasTask::selectRaw('atlas_worker_id, SUM(worked_minutes) as total_worked, SUM(approved_minutes) as total_approved')
                 ->groupBy('atlas_worker_id')
                 ->having('total_worked', '>', 0)
-                ->with(['atlasWorker.user.partner.mitraParent.user'])
+                ->with(['atlasWorker.user.partner.activeTeamParent.user'])
                 ->get();
 
             return $this->aggregateByCategory($results, $limit, $category);
@@ -97,7 +99,7 @@ class LeaderboardService
 
         $partnersByEmail = collect();
         if ($unlinkedEmails->isNotEmpty()) {
-            $partnersByEmail = Partner::with(['mitraParent.user', 'user'])
+            $partnersByEmail = Partner::with(['activeTeamParent.user', 'user'])
                 ->whereIn('email', $unlinkedEmails)
                 ->get()
                 ->keyBy('email');
@@ -115,8 +117,8 @@ class LeaderboardService
             $partner = $worker->user?->partner ?? ($partnersByEmail->get($worker->atlas_email) ?? null);
 
             // 2. Determine Leaderboard Entity & Category
-            if ($partner && $partner->mitra_parent_id && $partner->mitraParent) {
-                $parent = $partner->mitraParent;
+            $parent = $partner?->effectiveTeamParent();
+            if ($parent) {
                 $entityId = (string) $parent->id;
                 $mitraId = $parent->mitra_id;
                 $isTeam = true;

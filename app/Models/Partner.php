@@ -133,9 +133,18 @@ class Partner extends Model
         return (bool) ($this->bypass_worker_bank_onboarding ?? true);
     }
 
+    public function effectiveRole(): string
+    {
+        $role = strtolower(trim((string) $this->partner_role));
+
+        return $role === self::ROLE_MAIN_ACCOUNT && ! app(\App\Services\MainAccountMode::class)->enabled()
+            ? self::ROLE_WORKER
+            : $role;
+    }
+
     public function isWorker(): bool
     {
-        return strtolower(trim((string) $this->partner_role)) === self::ROLE_WORKER;
+        return $this->effectiveRole() === self::ROLE_WORKER;
     }
 
     public function isMitra(): bool
@@ -145,7 +154,7 @@ class Partner extends Model
 
     public function isMainAccount(): bool
     {
-        return strtolower(trim((string) $this->partner_role)) === self::ROLE_MAIN_ACCOUNT;
+        return $this->effectiveRole() === self::ROLE_MAIN_ACCOUNT;
     }
 
     public function makeMainAccount(): bool
@@ -163,7 +172,7 @@ class Partner extends Model
 
     public function isTeamParent(): bool
     {
-        return in_array(strtolower(trim((string) $this->partner_role)), self::TEAM_PARENT_ROLES, true);
+        return in_array($this->effectiveRole(), self::TEAM_PARENT_ROLES, true);
     }
 
     public function hasStandardPortalAccess(): bool
@@ -198,7 +207,7 @@ class Partner extends Model
 
     public function roleLabel(): string
     {
-        return match (strtolower(trim((string) $this->partner_role))) {
+        return match ($this->effectiveRole()) {
             self::ROLE_MAIN_ACCOUNT => 'Main Account',
             self::ROLE_MITRA => 'Mitra',
             self::ROLE_REKRUTER => 'Rekruter',
@@ -269,6 +278,20 @@ class Partner extends Model
     public function mitraParent(): BelongsTo
     {
         return $this->belongsTo(Partner::class, 'mitra_parent_id');
+    }
+
+    public function activeTeamParent(): BelongsTo
+    {
+        return $this->mitraParent()->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles());
+    }
+
+    public function effectiveTeamParent(): ?self
+    {
+        if ($this->partner_role === self::ROLE_MAIN_ACCOUNT && $this->isWorker()) {
+            return null;
+        }
+
+        return $this->activeTeamParent;
     }
 
     /**

@@ -17,8 +17,8 @@ class OnboardingController extends Controller
         }
         
         $partner = Partner::where('user_id', $user->id)->first();
-        if ($partner && $partner->mitra_parent_id && $partner->mitraParent && $partner->mitraParent->bypassesWorkerBankOnboarding()) {
-            $mitra = $partner->mitraParent;
+        $mitra = $partner?->effectiveTeamParent();
+        if ($mitra?->bypassesWorkerBankOnboarding()) {
             if (empty($partner->bank_account_number) && !empty($mitra->bank_account_number)) {
                 $partner->update([
                     'bank_name' => $mitra->bank_name,
@@ -47,8 +47,8 @@ class OnboardingController extends Controller
         }
 
         $partner = Partner::where('user_id', $user->id)->first();
-        if ($partner && $partner->mitra_parent_id && $partner->mitraParent && $partner->mitraParent->bypassesWorkerBankOnboarding()) {
-            $mitra = $partner->mitraParent;
+        $mitra = $partner?->effectiveTeamParent();
+        if ($mitra?->bypassesWorkerBankOnboarding()) {
             if (empty($partner->bank_account_number) && !empty($mitra->bank_account_number)) {
                 $partner->update([
                     'bank_name' => $mitra->bank_name,

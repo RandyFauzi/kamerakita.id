@@ -102,6 +102,8 @@ class ManagePartnerDemographicsController extends Controller
 
     public function store(Request $request)
     {
+        abort_if(! app(\App\Services\MainAccountMode::class)->enabled() && $request->input('partner_role') === Partner::ROLE_MAIN_ACCOUNT, 403);
+
         $validated = $request->validate([
             'partner_role' => ['required', Rule::in(Partner::ALL_ROLES)],
             'mitra_parent_id' => 'nullable|exists:partners,id',
@@ -174,6 +176,8 @@ class ManagePartnerDemographicsController extends Controller
 
     public function update(Request $request, Partner $partner)
     {
+        abort_if(! app(\App\Services\MainAccountMode::class)->enabled() && $request->input('partner_role') === Partner::ROLE_MAIN_ACCOUNT && $partner->partner_role !== Partner::ROLE_MAIN_ACCOUNT, 403);
+
         $validated = $request->validate([
             'partner_role' => ['required', Rule::in(Partner::ALL_ROLES)],
             'mitra_parent_id' => 'nullable|exists:partners,id',

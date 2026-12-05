@@ -63,6 +63,14 @@ class VideoWorkReport extends Model
         static::deleted($clearCache);
     }
 
+    public function scopePayableInCurrentMode(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        if (! app(\App\Services\MainAccountMode::class)->enabled()) {
+            $query->whereDoesntHave('partner.mitraParent', fn ($parent) => $parent
+                ->where('partner_role', Partner::ROLE_MAIN_ACCOUNT));
+        }
+    }
+
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class, 'partner_id');

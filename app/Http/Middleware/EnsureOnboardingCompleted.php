@@ -18,13 +18,14 @@ class EnsureOnboardingCompleted
         $user = auth()->user();
         
         // Cek jika user login, role adalah worker (atau nanti vendor), dan belum onboarding
-        if ($user && in_array($user->role, ['worker', 'partner', 'vendor'])) {
+        if ($user && (in_array($user->role, ['worker', 'partner', 'vendor'], true)
+            || ($user->role === 'main_account' && $user->partner?->isWorker()))) {
             if (!$user->has_completed_onboarding) {
                 // Jika worker ini berada di bawah naungan Mitra, pembayaran dilakukan via Mitra,
                 // sehingga rekening otomatis mengikuti Mitra dan worker tidak perlu mengisi form onboarding rekening.
                 $partner = $user->partner;
-                if ($partner && $partner->mitra_parent_id && $partner->mitraParent) {
-                    $mitra = $partner->mitraParent;
+                $mitra = $partner?->effectiveTeamParent();
+                if ($mitra) {
                     
                     // Cek apakah Mitra mengaktifkan fitur bypass onboarding rekening
                     if ($mitra->bypassesWorkerBankOnboarding()) {

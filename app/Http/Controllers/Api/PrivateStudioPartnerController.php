@@ -16,7 +16,7 @@ class PrivateStudioPartnerController extends Controller
     public function parents(): JsonResponse
     {
         $parents = Partner::query()
-            ->whereIn('partner_role', Partner::TEAM_PARENT_ROLES)
+            ->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles())
             ->where('status', '!=', Partner::STATUS_SUSPENDED)
             ->orderBy('full_name')
             ->get(['id', 'mitra_id', 'full_name', 'partner_role', 'email', 'whatsapp_number', 'status']);
@@ -28,7 +28,7 @@ class PrivateStudioPartnerController extends Controller
     {
         $data = $request->validate(['email' => 'required|email|max:100']);
         $partner = Partner::where('partner_role', Partner::ROLE_WORKER)
-            ->whereHas('mitraParent', fn ($query) => $query->whereIn('partner_role', Partner::TEAM_PARENT_ROLES))
+            ->whereHas('mitraParent', fn ($query) => $query->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles()))
             ->whereRaw('LOWER(email) = ?', [strtolower($data['email'])])->first();
 
         return response()->json(['data' => $partner ? [
@@ -64,7 +64,7 @@ class PrivateStudioPartnerController extends Controller
             'mitra_parent_id' => [
                 'required',
                 'uuid',
-                Rule::exists('partners', 'id')->where(fn ($query) => $query->whereIn('partner_role', Partner::TEAM_PARENT_ROLES)->where('status', '!=', Partner::STATUS_SUSPENDED)),
+                Rule::exists('partners', 'id')->where(fn ($query) => $query->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles())->where('status', '!=', Partner::STATUS_SUSPENDED)),
             ],
             'phone_key' => 'nullable|string|max:64',
             'account_name' => 'nullable|string|max:128',
@@ -94,7 +94,7 @@ class PrivateStudioPartnerController extends Controller
         abort_if(User::whereRaw('LOWER(email) = ?', [$email])->exists(), 422, 'Email sudah terdaftar pada akun user lain.');
 
         $parent = Partner::findOrFail($data['mitra_parent_id']);
-        abort_unless(in_array($parent->partner_role, Partner::TEAM_PARENT_ROLES, true) && $parent->status !== Partner::STATUS_SUSPENDED, 422, 'Akun utama/mitra tidak valid atau dibekukan.');
+        abort_unless(in_array($parent->partner_role, app(\App\Services\MainAccountMode::class)->teamParentRoles(), true) && $parent->status !== Partner::STATUS_SUSPENDED, 422, 'Akun utama/mitra tidak valid atau dibekukan.');
 
         $partner = DB::transaction(function () use ($data, $email, $parent) {
             $bypassBank = $parent->bypassesWorkerBankOnboarding();
@@ -173,7 +173,7 @@ class PrivateStudioPartnerController extends Controller
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
             'whatsapp_number' => 'required|string|max:20',
-            'mitra_parent_id' => ['required', 'uuid', Rule::exists('partners', 'id')->where(fn ($query) => $query->whereIn('partner_role', Partner::TEAM_PARENT_ROLES)->where('status', '!=', Partner::STATUS_SUSPENDED))],
+            'mitra_parent_id' => ['required', 'uuid', Rule::exists('partners', 'id')->where(fn ($query) => $query->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles())->where('status', '!=', Partner::STATUS_SUSPENDED))],
         ]);
 
         DB::transaction(function () use ($partner, $data) {

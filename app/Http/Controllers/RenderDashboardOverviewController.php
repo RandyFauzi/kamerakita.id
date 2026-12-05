@@ -32,7 +32,7 @@ class RenderDashboardOverviewController extends Controller
         if ($partner) {
             $partner = app(PartnerActivityStatusService::class)->syncPartner($partner);
 
-            if ($partner->partner_role === 'worker') {
+            if ($partner->isWorker()) {
                 $metrics = $this->metricsService->getWorkerMetrics($partner);
                 
                 // Get latest submissions from AtlasTask

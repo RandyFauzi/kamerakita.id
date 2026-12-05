@@ -20,13 +20,13 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Role Akun</label>
                 <div class="flex items-center h-[42px]">
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border bg-indigo-50 text-indigo-700 border-indigo-100 uppercase">
-                        @if($partner && $partner->partner_role === 'worker')
+                        @if($partner && $partner->effectiveRole() === 'worker')
                             Kontributor
-                        @elseif($partner && $partner->partner_role === 'mitra')
+                        @elseif($partner && $partner->effectiveRole() === 'mitra')
                             Mitra (Koordinator)
-                        @elseif($partner && $partner->partner_role === 'main_account')
+                        @elseif($partner && $partner->effectiveRole() === 'main_account')
                             Main Account
-                        @elseif($partner && $partner->partner_role === 'rekruter')
+                        @elseif($partner && $partner->effectiveRole() === 'rekruter')
                             Rekruter
                         @else
                             {{ $user->role }}
@@ -57,7 +57,7 @@
             <div class="border-t border-gray-100 pt-6 space-y-6">
                 <div>
                     <span class="block text-xs font-black tracking-widest text-slate-400 uppercase font-mono mb-1">
-                        DATA DIRI {{ $partner->partner_role === 'worker' ? 'KONTRIBUTOR' : strtoupper($partner->partner_role) }}
+                        DATA DIRI {{ $partner->effectiveRole() === 'worker' ? 'KONTRIBUTOR' : strtoupper($partner->partner_role) }}
                     </span>
                     <h4 class="text-base font-bold text-gray-900">{{ $partner->mitra_id }} - {{ $partner->full_name }}</h4>
                 </div>

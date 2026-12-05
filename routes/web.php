@@ -141,6 +141,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:superadmin,admin')
         ->name('admin.password-recoveries.send-wa');
 
+    Route::prefix('admin/pengaturan')->name('admin.settings.')->middleware('role:superadmin,admin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\SettingsController::class, 'index'])->name('index');
+        Route::put('/', [\App\Http\Controllers\Admin\SettingsController::class, 'update'])->name('update');
+    });
+
     // Admin Main Account Requests Management
     Route::prefix('admin/main-account-requests')->name('admin.main-account-requests.')->middleware('role:superadmin,admin')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\MainAccountRequestController::class, 'index'])->name('index');
