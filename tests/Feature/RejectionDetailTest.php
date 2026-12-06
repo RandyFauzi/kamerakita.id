@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AtlasTask;
+use App\Models\AtlasWorker;
+use App\Models\Partner;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RejectionDetailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guest_cannot_access_rejection_details(): void
+    {
+        $this->get('/rejections')->assertRedirect('/login');
+    }
+
+    public function test_admin_sees_all_rejections_and_can_filter_by_reason(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $userA = User::factory()->create(['role' => 'worker', 'email' => 'alpha@example.com']);
+        $userB = User::factory()->create(['role' => 'worker', 'email' => 'beta@example.com']);
+
+        $awA = AtlasWorker::create(['user_id' => $userA->id, 'atlas_email' => 'alpha@example.com']);
+        $awB = AtlasWorker::create(['user_id' => $userB->id, 'atlas_email' => 'beta@example.com']);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awA->id,
+            'atlas_task_id' => str_repeat('a', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Task Alpha',
+            'worked_minutes' => 60,
+            'approved_minutes' => 30,
+            'rejected_minutes' => 30,
+            'source_details' => ['rejection_reasons' => 'Wrong Task'],
+        ]);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awB->id,
+            'atlas_task_id' => str_repeat('b', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Task Beta',
+            'worked_minutes' => 120,
+            'approved_minutes' => 60,
+            'rejected_minutes' => 60,
+            'source_details' => ['rejection_reasons' => 'Duplicate Fraud'],
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/rejections')
+            ->assertOk()
+            ->assertSee('Semua Akun')
+            ->assertSee('1j 30m')
+            ->assertSee('alpha@example.com')
+            ->assertSee('beta@example.com')
+            ->assertSee('Duplicate Fraud')
+            ->assertSee('Wrong Task');
+
+        $this->actingAs($admin)
+            ->get('/rejections?reason=Wrong+Task&tab=tasks')
+            ->assertOk()
+            ->assertSee('Task Alpha')
+            ->assertDontSee('Task Beta');
+    }
+
+    public function test_mitra_only_sees_own_and_team_worker_rejections(): void
+    {
+        $mitraUser = User::factory()->create(['role' => 'mitra', 'email' => 'mitra@example.com']);
+        $teamUser = User::factory()->create(['role' => 'worker', 'email' => 'team1@example.com']);
+        $outsiderUser = User::factory()->create(['role' => 'worker', 'email' => 'outsider@example.com']);
+
+        $mitra = Partner::create([
+            'user_id' => $mitraUser->id,
+            'partner_role' => Partner::ROLE_MAIN_ACCOUNT,
+            'mitra_id' => 'KMK-M100',
+            'full_name' => 'Main Account',
+            'whatsapp_number' => '628111111111',
+            'email' => 'mitra@example.com',
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        Partner::create([
+            'user_id' => $teamUser->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'mitra_parent_id' => $mitra->id,
+            'mitra_id' => 'KMK-W101',
+            'full_name' => 'Team Worker',
+            'whatsapp_number' => '628222222222',
+            'email' => 'team1@example.com',
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        Partner::create([
+            'user_id' => $outsiderUser->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'mitra_id' => 'KMK-W999',
+            'full_name' => 'Outsider Worker',
+            'whatsapp_number' => '628333333333',
+            'email' => 'outsider@example.com',
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        $awTeam = AtlasWorker::create(['user_id' => $teamUser->id, 'atlas_email' => 'team1@example.com']);
+        $awOutsider = AtlasWorker::create(['user_id' => $outsiderUser->id, 'atlas_email' => 'outsider@example.com']);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awTeam->id,
+            'atlas_task_id' => str_repeat('c', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Team Task',
+            'worked_minutes' => 60,
+            'approved_minutes' => 20,
+            'rejected_minutes' => 40,
+            'source_details' => ['rejection_reasons' => 'Wrong Task'],
+        ]);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awOutsider->id,
+            'atlas_task_id' => str_repeat('d', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Outsider Task',
+            'worked_minutes' => 120,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 120,
+            'source_details' => ['rejection_reasons' => 'Duplicate Fraud'],
+        ]);
+
+        $this->actingAs($mitraUser)
+            ->get('/rejections')
+            ->assertOk()
+            ->assertSee('Tim & Akun Saya')
+            ->assertSee('team1@example.com')
+            ->assertSee('Wrong Task')
+            ->assertDontSee('outsider@example.com')
+            ->assertDontSee('Duplicate Fraud');
+    }
+
+    public function test_solo_worker_only_sees_own_rejections(): void
+    {
+        $workerUser = User::factory()->create(['role' => 'worker', 'email' => 'solo@example.com']);
+        $otherUser = User::factory()->create(['role' => 'worker', 'email' => 'other@example.com']);
+
+        Partner::create([
+            'user_id' => $workerUser->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'mitra_id' => 'KMK-S100',
+            'full_name' => 'Solo Worker',
+            'whatsapp_number' => '628444444444',
+            'email' => 'solo@example.com',
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        $awSolo = AtlasWorker::create(['user_id' => $workerUser->id, 'atlas_email' => 'solo@example.com']);
+        $awOther = AtlasWorker::create(['user_id' => $otherUser->id, 'atlas_email' => 'other@example.com']);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awSolo->id,
+            'atlas_task_id' => str_repeat('e', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Solo Recording',
+            'worked_minutes' => 50,
+            'approved_minutes' => 25,
+            'rejected_minutes' => 25,
+            'source_details' => ['rejection_reasons' => 'PII'],
+        ]);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $awOther->id,
+            'atlas_task_id' => str_repeat('f', 24),
+            'task_date' => now('Asia/Makassar')->toDateString(),
+            'task_name' => 'Secret Other Recording',
+            'worked_minutes' => 100,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 100,
+            'source_details' => ['rejection_reasons' => 'Fake Task'],
+        ]);
+
+        $this->actingAs($workerUser)
+            ->get('/rejections')
+            ->assertOk()
+            ->assertSee('Akun Pribadi')
+            ->assertSee('Solo Recording')
+            ->assertSee('PII')
+            ->assertDontSee('Secret Other Recording')
+            ->assertDontSee('other@example.com')
+            ->assertDontSee('Fake Task');
+    }
+}

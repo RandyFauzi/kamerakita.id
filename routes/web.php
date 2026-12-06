@@ -283,6 +283,7 @@ Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function (
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/rejections', [\App\Http\Controllers\RejectionDetailController::class, 'index'])->name('rejections.index');
     // Superadmin Account POV Switcher (strictly authorized inside controller/service for randyfauzi24@gmail.com)
     Route::prefix('account-pov')->name('account-pov.')->group(function () {
         Route::post('/enter/{user}', [\App\Http\Controllers\AccountPovController::class, 'enter'])
@@ -332,6 +333,15 @@ Route::middleware('auth')->group(function () {
 Route::get('/onboarding', [\App\Http\Controllers\FastworkOnboardingController::class, 'showForm'])->name('onboarding.form');
 Route::get('/onboarding/register', [\App\Http\Controllers\FastworkOnboardingController::class, 'showRegisterForm'])->name('onboarding.register');
 Route::post('/onboarding', [\App\Http\Controllers\FastworkOnboardingController::class, 'handleSubmission'])->name('onboarding.submit');
+
+Route::middleware(['auth', 'role:admin,superadmin'])->prefix('admin/skilled-trade/pilot')->name('pilot.')
+    ->controller(\App\Http\Controllers\Admin\SkilledTradeBatchController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/media', 'media')->name('media');
+        Route::post('/approve', 'approve')->name('approve');
+        Route::post('/export', 'store')->name('store');
+        Route::get('/packages/{batch}', 'download')->whereUuid('batch')->name('download');
+    });
 
 require __DIR__.'/auth.php';
 
