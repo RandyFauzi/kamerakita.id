@@ -300,7 +300,8 @@
                         <tbody class="divide-y divide-gray-100">
                             @forelse($taskRows as $task)
                                 @php
-                                    $reasonText = trim((string) ($task->source_details['rejection_reasons'] ?? ''));
+                                    $reasonTags = $task->rejectionReasonLabels();
+                                    $hasExplicitReason = $reasonTags !== ['Tidak Ada Keterangan'];
                                 @endphp
                                 <tr class="hover:bg-gray-50/70 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap font-semibold text-gray-900">
@@ -309,8 +310,15 @@
                                     <td class="px-5 py-3.5 font-medium text-gray-900">{{ $task->atlasWorker->atlas_email ?? '-' }}</td>
                                     <td class="px-5 py-3.5">
                                         <div class="font-semibold text-gray-800">{{ $task->task_name }}</div>
-                                        @if($task->notes)
-                                            <div class="text-[11px] text-amber-700 mt-0.5">{{ $task->notes }}</div>
+                                        @if($task->notes || $task->source_status)
+                                            <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px]">
+                                                @if($task->notes)
+                                                    <span class="text-amber-700">{{ $task->notes }}</span>
+                                                @endif
+                                                @if($task->source_status)
+                                                    <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">Status: {{ $task->source_status }}</span>
+                                                @endif
+                                            </div>
                                         @endif
                                     </td>
                                     <td class="px-5 py-3.5 text-center font-semibold text-gray-700 tabular-nums whitespace-nowrap">{{ number_format($task->worked_minutes, 1) }} m</td>
@@ -320,9 +328,13 @@
                                         </span>
                                     </td>
                                     <td class="px-5 py-3.5">
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $reasonText !== '' ? 'bg-rose-50 text-rose-700' : 'bg-gray-100 text-gray-500' }}">
-                                            {{ $reasonText !== '' ? $reasonText : 'Tidak Ada Keterangan' }}
-                                        </span>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @foreach($reasonTags as $tag)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $hasExplicitReason ? 'bg-rose-50 text-rose-700' : 'bg-gray-100 text-gray-500' }}">
+                                                    {{ $tag }}
+                                                </span>
+                                            @endforeach
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

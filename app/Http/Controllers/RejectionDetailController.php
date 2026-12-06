@@ -78,7 +78,7 @@ class RejectionDetailController extends Controller
         }
 
         // 1 & 2. Summary stats + Reasons Given breakdown (pre-aggregated in SQL, cached 60s per scope & filter)
-        $cacheKey = 'rejections:summary:' . sha1(json_encode([
+        $cacheKey = 'rejections:summary:v2:' . sha1(json_encode([
             'user_id' => $user->id,
             'is_admin' => $isAdmin,
             'period' => $periodKey,
@@ -115,7 +115,7 @@ class RejectionDetailController extends Controller
             $groupedRows = (clone $baseQuery)
                 ->toBase()
                 ->where('rejected_minutes', '>', 0)
-                ->select(['atlas_worker_id', 'rejected_minutes', 'source_details'])
+                ->select(['atlas_worker_id', 'rejected_minutes', 'source_details', 'notes', 'source_status'])
                 ->get();
 
             $reasonStats = [];
@@ -123,17 +123,7 @@ class RejectionDetailController extends Controller
 
             foreach ($groupedRows as $row) {
                 $mins = (float) $row->rejected_minutes;
-                $details = is_string($row->source_details)
-                    ? json_decode($row->source_details, true)
-                    : (is_array($row->source_details) ? $row->source_details : null);
-                $rawReasons = trim((string) ($details['rejection_reasons'] ?? ''));
-                $tags = $rawReasons !== '' && $rawReasons !== 'null'
-                    ? array_values(array_unique(array_filter(array_map('trim', explode(',', $rawReasons)))))
-                    : ['Tidak Ada Keterangan'];
-
-                if ($tags === []) {
-                    $tags = ['Tidak Ada Keterangan'];
-                }
+                $tags = AtlasTask::extractRejectionReasons($row->source_details, $row->notes, $row->source_status);
 
                 foreach ($tags as $tag) {
                     if (! isset($reasonStats[$tag])) {
@@ -190,17 +180,39 @@ class RejectionDetailController extends Controller
         $filteredQuery = clone $baseQuery;
         if ($selectedReason !== '') {
             if ($selectedReason === 'Tidak Ada Keterangan') {
+                $genericNotesPlaceholders = implode(',', array_fill(0, count(AtlasTask::GENERIC_REJECTION_NOTES), '?'));
+                $genericStatusPlaceholders = implode(',', array_fill(0, count(AtlasTask::GENERIC_SOURCE_STATUSES), '?'));
+
                 $filteredQuery->where('rejected_minutes', '>', 0)
                     ->where(function ($q) {
                         $q->whereNull('source_details')
                             ->orWhere('source_details', 'not like', '%"rejection_reasons"%')
                             ->orWhere('source_details', 'like', '%"rejection_reasons":null%')
                             ->orWhere('source_details', 'like', '%"rejection_reasons":""%');
+                    })
+                    ->where(function ($q) use ($genericNotesPlaceholders) {
+                        $q->whereNull('notes')
+                            ->orWhereRaw('TRIM(notes) = ""')
+                            ->orWhereRaw("LOWER(TRIM(notes)) IN ({$genericNotesPlaceholders})", AtlasTask::GENERIC_REJECTION_NOTES);
+                    })
+                    ->where(function ($q) use ($genericStatusPlaceholders) {
+                        $q->whereNull('source_status')
+                            ->orWhereRaw('TRIM(source_status) = ""')
+                            ->orWhereRaw("LOWER(TRIM(source_status)) IN ({$genericStatusPlaceholders})", AtlasTask::GENERIC_SOURCE_STATUSES);
                     });
             } else {
-                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $selectedReason);
+                $escapeLike = static fn (string $v): string => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $v);
+                $escaped = $escapeLike($selectedReason);
+                $lowerReason = strtolower($selectedReason);
+                $snakeReason = str_replace(' ', '_', $lowerReason);
+                $kebabReason = str_replace(' ', '-', $lowerReason);
+
                 $filteredQuery->where('rejected_minutes', '>', 0)
-                    ->where('source_details', 'like', "%{$escaped}%");
+                    ->where(function ($q) use ($escaped, $lowerReason, $snakeReason, $kebabReason) {
+                        $q->where('source_details', 'like', "%{$escaped}%")
+                            ->orWhere('notes', 'like', "%{$escaped}%")
+                            ->orWhereRaw('LOWER(TRIM(source_status)) IN (?, ?, ?)', [$lowerReason, $snakeReason, $kebabReason]);
+                    });
             }
         }
 

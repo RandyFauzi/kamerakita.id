@@ -188,4 +188,76 @@ class RejectionDetailTest extends TestCase
             ->assertDontSee('other@example.com')
             ->assertDontSee('Fake Task');
     }
+
+    public function test_rejection_reasons_fallback_to_notes_and_source_status_when_details_empty(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        $worker = AtlasWorker::create(['atlas_email' => 'fraud@example.com', 'group' => 'ASTRO', 'active' => true]);
+        $today = now('Asia/Makassar')->toDateString();
+
+        // 1. source_status has snake_case fraud reason while notes='ok' and rejection_reasons=null
+        AtlasTask::create([
+            'atlas_worker_id' => $worker->id,
+            'atlas_task_id' => str_repeat('1', 24),
+            'task_date' => $today,
+            'task_name' => 'Box up decorations',
+            'worked_minutes' => 20,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 20,
+            'source_status' => 'duplicate_fraud',
+            'notes' => 'ok',
+            'source_details' => ['rejection_reasons' => null],
+        ]);
+
+        // 2. notes has reconciliation reason while rejection_reasons=''
+        AtlasTask::create([
+            'atlas_worker_id' => $worker->id,
+            'atlas_task_id' => str_repeat('2', 24),
+            'task_date' => $today,
+            'task_name' => 'Clean counter',
+            'worked_minutes' => 15,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 15,
+            'source_status' => 'rejected',
+            'notes' => 'Wrong Task',
+            'source_details' => ['rejection_reasons' => ''],
+        ]);
+
+        // 3. Truly generic notes='ok' and source_status='rejected' -> Tidak Ada Keterangan
+        AtlasTask::create([
+            'atlas_worker_id' => $worker->id,
+            'atlas_task_id' => str_repeat('3', 24),
+            'task_date' => $today,
+            'task_name' => 'Empty drawer',
+            'worked_minutes' => 10,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 10,
+            'source_status' => 'rejected',
+            'notes' => 'ok',
+            'source_details' => [],
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/rejections?tab=tasks')
+            ->assertOk()
+            ->assertSee('Duplicate Fraud')
+            ->assertSee('Wrong Task')
+            ->assertSee('Tidak Ada Keterangan')
+            ->assertSee('Status: duplicate_fraud')
+            ->assertSee('Status: rejected');
+
+        $this->actingAs($admin)
+            ->get('/rejections?tab=tasks&reason=Duplicate%20Fraud')
+            ->assertOk()
+            ->assertSee('Box up decorations')
+            ->assertDontSee('Clean counter')
+            ->assertDontSee('Empty drawer');
+
+        $this->actingAs($admin)
+            ->get('/rejections?tab=tasks&reason=Tidak%20Ada%20Keterangan')
+            ->assertOk()
+            ->assertSee('Empty drawer')
+            ->assertDontSee('Box up decorations')
+            ->assertDontSee('Clean counter');
+    }
 }
