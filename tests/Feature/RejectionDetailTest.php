@@ -335,4 +335,61 @@ class RejectionDetailTest extends TestCase
             ->assertSee('Duplicate Fraud')
             ->assertSee('(Akun 1618)');
     }
+
+    public function test_1618_closed_cycles_email_keyed_workers_sync_correctly(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+
+        $synced = app(Robotics1618RejectionSummarySync::class)->syncFromMetadata([
+            'cycles' => [
+                'closed' => [
+                    [
+                        'number' => 4,
+                        'start' => '2026-11-16',
+                        'end' => '2026-11-30',
+                        'workers' => [
+                            'mafzalidki08@kamerakitaid.site' => [
+                                'total' => 48.202,
+                                'billable' => 27.1926,
+                                'rejected' => 21.0094,
+                                'pending' => 0.0,
+                                'deferred' => 0.0,
+                                'recordings' => 97,
+                                'reasons' => [
+                                    'Duplicate Fraud' => 20.226,
+                                    'Fake Task Bad Actor' => 0.0311,
+                                    'NSFW' => 0.0311,
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame(1, $synced);
+
+        $worker = AtlasWorker::where('atlas_email', 'mafzalidki08@kamerakitaid.site')->firstOrFail();
+        AtlasTask::create([
+            'atlas_worker_id' => $worker->id,
+            'atlas_task_id' => str_repeat('8', 24),
+            'task_date' => '2026-11-28',
+            'task_name' => 'Fold laundry',
+            'worked_minutes' => 120,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 120,
+            'source_status' => 'rejected',
+            'notes' => 'ok',
+            'ingest_source' => '1618',
+            'source_details' => [],
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/rejections?period=custom&start_date=2026-11-16&end_date=2026-11-30')
+            ->assertOk()
+            ->assertSee('Duplicate Fraud')
+            ->assertSee('Fake Task Bad Actor')
+            ->assertSee('NSFW')
+            ->assertDontSee('Tidak Ada Keterangan');
+    }
 }

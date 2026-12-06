@@ -52,8 +52,11 @@ class Robotics1618RejectionSummarySync
 
         $allEmails = [];
         foreach ($buckets as $bucket) {
-            foreach ($bucket['workers'] as $workerRow) {
-                $email = strtolower(trim((string) ($workerRow['email'] ?? '')));
+            foreach ($bucket['workers'] as $key => $workerRow) {
+                if (! is_array($workerRow)) {
+                    continue;
+                }
+                $email = strtolower(trim((string) ($workerRow['email'] ?? (is_string($key) ? $key : ''))));
                 if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     $allEmails[$email] = true;
                 }
@@ -83,8 +86,11 @@ class Robotics1618RejectionSummarySync
         $rows = [];
 
         foreach ($buckets as $bucket) {
-            foreach ($bucket['workers'] as $workerRow) {
-                $email = strtolower(trim((string) ($workerRow['email'] ?? '')));
+            foreach ($bucket['workers'] as $key => $workerRow) {
+                if (! is_array($workerRow)) {
+                    continue;
+                }
+                $email = strtolower(trim((string) ($workerRow['email'] ?? (is_string($key) ? $key : ''))));
                 $worker = $workersByEmail->get($email);
                 if (! $worker) {
                     continue;
@@ -102,8 +108,14 @@ class Robotics1618RejectionSummarySync
                 }
 
                 $mainReason = isset($workerRow['main_reason']) ? trim((string) $workerRow['main_reason']) : null;
-                if ($mainReason === '') {
-                    $mainReason = null;
+                if ($mainReason === '' || $mainReason === null) {
+                    if ($reasons !== []) {
+                        $sortedReasons = $reasons;
+                        arsort($sortedReasons);
+                        $mainReason = (string) array_key_first($sortedReasons);
+                    } else {
+                        $mainReason = null;
+                    }
                 }
 
                 $rows[] = [
@@ -113,7 +125,7 @@ class Robotics1618RejectionSummarySync
                     'period_end' => $bucket['end'],
                     'total_hours' => round((float) ($workerRow['total'] ?? 0), 4),
                     'billable_hours' => round((float) ($workerRow['billable'] ?? 0), 4),
-                    'pending_hours' => round((float) ($workerRow['pending'] ?? 0), 4),
+                    'pending_hours' => round((float) ($workerRow['pending'] ?? 0) + (float) ($workerRow['deferred'] ?? 0), 4),
                     'rejected_hours' => round((float) ($workerRow['rejected'] ?? 0), 4),
                     'rejected_processing_hours' => round((float) ($workerRow['rejected_processing'] ?? 0), 4),
                     'rejected_autoqa_hours' => round((float) ($workerRow['rejected_autoqa'] ?? 0), 4),
