@@ -16,9 +16,11 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
+                    @if(config('features.leaderboard', false))
                     <x-nav-link :href="route('leaderboard.index')" :active="request()->routeIs('leaderboard.index')">
                         {{ __('Leaderboard') }}
                     </x-nav-link>
+                    @endif
 
                     <x-nav-link :href="route('mailbox.index')" :active="request()->routeIs('mailbox.*')">
                         {{ __('Mailbox') }}
@@ -112,9 +114,11 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if(config('features.leaderboard', false))
             <x-responsive-nav-link :href="route('leaderboard.index')" :active="request()->requestIs('leaderboard.index')">
                 {{ __('Leaderboard') }}
             </x-responsive-nav-link>
+            @endif
             <x-responsive-nav-link :href="route('mailbox.index')" :active="request()->routeIs('mailbox.*')">
                 {{ __('Mailbox') }}
             </x-responsive-nav-link>

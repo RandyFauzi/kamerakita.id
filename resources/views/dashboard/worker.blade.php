@@ -4,7 +4,7 @@
 
     <div class="space-y-4 sm:space-y-6" x-data="{ showBanner: true }">
         
-        @if(isset($userRank))
+        @if(config('features.leaderboard', false) && isset($userRank))
             @if($userRank === 1)
             <!-- Top 1 Banner (Gold) -->
             <div class="rounded-2xl p-4 sm:p-5 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500" style="background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #ffffff; border: 1px solid #fcd34d;">
@@ -455,6 +455,7 @@
                 </script>
             </div>
 
+            @if(config('features.leaderboard', false))
             <!-- Leaderboard Mobile Banner -->
             <a href="{{ route('leaderboard.index') }}" class="group relative block w-full rounded-[28px] overflow-hidden bg-gradient-to-br from-sky-100 to-blue-100 p-[1px] shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 mt-6 border border-sky-100">
                 <div class="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -477,6 +478,7 @@
                     </div>
                 </div>
             </a>
+            @endif
 
         <!-- Recent reports list -->
         <div class="bg-white rounded-2xl sm:rounded-[32px] p-4 sm:p-6 border border-gray-150 shadow-sm">

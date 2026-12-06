@@ -18,6 +18,8 @@ class LeaderboardController extends Controller
 
     public function index(Request $request)
     {
+        abort_unless(config('features.leaderboard', false), 404);
+
         $weeklyWorkerScores = $this->leaderboardService->getWeeklyLeaderboard(10, LeaderboardService::CATEGORY_WORKER);
         $allTimeWorkerScores = $this->leaderboardService->getAllTimeLeaderboard(10, LeaderboardService::CATEGORY_WORKER);
 
@@ -48,6 +50,8 @@ class LeaderboardController extends Controller
      */
     public function reset()
     {
+        abort_unless(config('features.leaderboard', false), 404);
+
         $revision = app(\App\Services\MainAccountMode::class)->revision();
         foreach (['all', LeaderboardService::CATEGORY_WORKER, LeaderboardService::CATEGORY_MITRA] as $category) {
             foreach ([3, 10] as $limit) {

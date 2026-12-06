@@ -7,7 +7,7 @@
 
     <div class="space-y-4 sm:space-y-6" x-data="{ showBanner: true }">
         
-        @if(isset($userRank))
+        @if(config('features.leaderboard', false) && isset($userRank))
             @if($userRank === 1)
             <!-- Top 1 Banner (Gold) -->
             <div class="rounded-2xl p-4 sm:p-5 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500" style="background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #ffffff; border: 1px solid #fcd34d;">

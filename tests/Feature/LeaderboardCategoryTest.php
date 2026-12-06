@@ -20,6 +20,25 @@ class LeaderboardCategoryTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        config(['features.leaderboard' => true]);
+        app(\App\Services\MainAccountMode::class)->update(true);
+    }
+
+    public function test_leaderboard_is_disabled_and_hidden_by_default(): void
+    {
+        config(['features.leaderboard' => false]);
+
+        $user = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        Partner::factory()->create(['user_id' => $user->id, 'partner_role' => Partner::ROLE_WORKER, 'status' => Partner::STATUS_ACTIVE]);
+
+        $this->actingAs($user)
+            ->get('/leaderboard')
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('leaderboard.index'));
     }
 
     public function test_leaderboard_separates_worker_and_mitra_categories_accurately(): void

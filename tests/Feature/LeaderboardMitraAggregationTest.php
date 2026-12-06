@@ -20,6 +20,7 @@ class LeaderboardMitraAggregationTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        config(['features.leaderboard' => true]);
     }
 
     public function test_leaderboard_aggregates_workers_under_mitra_to_parent_mitra_account(): void

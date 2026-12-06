@@ -101,6 +101,7 @@ class MainAccountSettingsTest extends TestCase
 
         $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertViewIs('dashboard.worker');
         $this->get(route('main-account.request'))->assertNotFound();
+        config(['features.leaderboard' => true]);
         $this->get(route('leaderboard.index'))->assertOk()->assertDontSee('Individu &amp; Main Account', false);
         $this->get(route('vendor.recordings.index'))->assertForbidden();
         $this->getJson('/mailbox/api/emails/'.$mail->id)->assertForbidden();
