@@ -112,25 +112,21 @@ class RejectionDetailController extends Controller
                 'rejected_tasks_count' => (int) ($agg->rejected_tasks_count ?? 0),
             ];
 
-            $isMysql = DB::connection()->getDriverName() === 'mysql';
-            $reasonExpr = $isMysql
-                ? "COALESCE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(source_details, '$.rejection_reasons'))), ''), 'Tidak Ada Keterangan')"
-                : "COALESCE(NULLIF(TRIM(json_extract(source_details, '$.rejection_reasons')), ''), 'Tidak Ada Keterangan')";
-
             $groupedRows = (clone $baseQuery)
                 ->toBase()
                 ->where('rejected_minutes', '>', 0)
-                ->selectRaw("atlas_worker_id, {$reasonExpr} as raw_reason, COALESCE(SUM(rejected_minutes), 0) as rejected_sum, COUNT(*) as task_cnt")
-                ->groupBy('atlas_worker_id', DB::raw($reasonExpr))
+                ->select(['atlas_worker_id', 'rejected_minutes', 'source_details'])
                 ->get();
 
             $reasonStats = [];
             $workerReasonTotals = [];
 
             foreach ($groupedRows as $row) {
-                $mins = (float) $row->rejected_sum;
-                $cnt = (int) $row->task_cnt;
-                $rawReasons = trim((string) ($row->raw_reason ?? ''));
+                $mins = (float) $row->rejected_minutes;
+                $details = is_string($row->source_details)
+                    ? json_decode($row->source_details, true)
+                    : (is_array($row->source_details) ? $row->source_details : null);
+                $rawReasons = trim((string) ($details['rejection_reasons'] ?? ''));
                 $tags = $rawReasons !== '' && $rawReasons !== 'null'
                     ? array_values(array_unique(array_filter(array_map('trim', explode(',', $rawReasons)))))
                     : ['Tidak Ada Keterangan'];
@@ -150,7 +146,7 @@ class RejectionDetailController extends Controller
                     }
                     $reasonStats[$tag]['rejected_minutes'] += $mins;
                     $reasonStats[$tag]['workers'][$row->atlas_worker_id] = true;
-                    $reasonStats[$tag]['tasks_count'] += $cnt;
+                    $reasonStats[$tag]['tasks_count']++;
 
                     $workerReasonTotals[$row->atlas_worker_id][$tag] = ($workerReasonTotals[$row->atlas_worker_id][$tag] ?? 0.0) + $mins;
                 }
