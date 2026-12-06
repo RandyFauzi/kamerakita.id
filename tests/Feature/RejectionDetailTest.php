@@ -223,16 +223,16 @@ class RejectionDetailTest extends TestCase
             'source_details' => ['rejection_reasons' => ''],
         ]);
 
-        // 3. Truly generic notes='ok' and source_status='rejected' -> Tidak Ada Keterangan
+        // 3. Truly generic notes='ok' and source_status='accepted' (partially approved) -> Tidak Ada Keterangan
         AtlasTask::create([
             'atlas_worker_id' => $worker->id,
             'atlas_task_id' => str_repeat('3', 24),
             'task_date' => $today,
             'task_name' => 'Empty drawer',
             'worked_minutes' => 10,
-            'approved_minutes' => 0,
-            'rejected_minutes' => 10,
-            'source_status' => 'rejected',
+            'approved_minutes' => 2,
+            'rejected_minutes' => 8,
+            'source_status' => 'accepted',
             'notes' => 'ok',
             'source_details' => [],
         ]);
@@ -244,7 +244,7 @@ class RejectionDetailTest extends TestCase
             ->assertSee('Wrong Task')
             ->assertSee('Tidak Ada Keterangan')
             ->assertSee('Status: duplicate_fraud')
-            ->assertSee('Status: rejected');
+            ->assertSee('Status: accepted');
 
         $this->actingAs($admin)
             ->get('/rejections?tab=tasks&reason=Duplicate%20Fraud')

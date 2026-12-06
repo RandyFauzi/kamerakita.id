@@ -41,6 +41,7 @@ class AtlasTask extends Model
 
     public const GENERIC_SOURCE_STATUSES = [
         'ok',
+        'accepted',
         'approved',
         'billable',
         'pending',
