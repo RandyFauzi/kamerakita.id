@@ -29,13 +29,13 @@
     <div class="py-2 sm:py-6 space-y-5">
         <!-- Filter Bar -->
         <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-sm">
-            <form action="{{ route('rejections.index') }}" method="GET" x-data="{ period: '{{ $periodKey }}' }" class="flex flex-col lg:flex-row lg:items-end gap-3">
+            <form action="{{ route('rejections.index') }}" method="GET" x-data="{ period: '{{ $periodKey }}' }" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <input type="hidden" name="tab" value="{{ $activeTab }}">
                 @if($selectedReason !== '')
                     <input type="hidden" name="reason" value="{{ $selectedReason }}">
                 @endif
 
-                <div class="w-full lg:w-48">
+                <div class="lg:col-span-3 min-w-0">
                     <label for="period" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Periode</label>
                     <select id="period" name="period" x-model="period" class="w-full rounded-xl border-gray-200 text-sm py-2.5 bg-white focus:border-rose-500 focus:ring-rose-500">
                         <option value="current">Periode Ini</option>
@@ -46,17 +46,17 @@
                     </select>
                 </div>
 
-                <div x-show="period === 'custom'" style="{{ $periodKey === 'custom' ? '' : 'display: none;' }}" class="w-full lg:w-40">
+                <div x-show="period === 'custom'" style="{{ $periodKey === 'custom' ? '' : 'display: none;' }}" class="lg:col-span-2 min-w-0">
                     <label for="start_date" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Dari Tanggal</label>
                     <input type="date" id="start_date" name="start_date" value="{{ $startDate }}" class="w-full rounded-xl border-gray-200 text-sm py-2.5 bg-white">
                 </div>
 
-                <div x-show="period === 'custom'" style="{{ $periodKey === 'custom' ? '' : 'display: none;' }}" class="w-full lg:w-40">
+                <div x-show="period === 'custom'" style="{{ $periodKey === 'custom' ? '' : 'display: none;' }}" class="lg:col-span-2 min-w-0">
                     <label for="end_date" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Sampai Tanggal</label>
                     <input type="date" id="end_date" name="end_date" value="{{ $endDate }}" class="w-full rounded-xl border-gray-200 text-sm py-2.5 bg-white">
                 </div>
 
-                <div class="w-full lg:w-36">
+                <div class="lg:col-span-2 min-w-0">
                     <label for="source" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Sumber</label>
                     <select id="source" name="source" class="w-full rounded-xl border-gray-200 text-sm py-2.5 bg-white">
                         <option value="">Semua</option>
@@ -65,17 +65,17 @@
                     </select>
                 </div>
 
-                <div class="flex-1 min-w-0">
+                <div class="sm:col-span-2 min-w-0" :class="period === 'custom' ? 'lg:col-span-3' : 'lg:col-span-5'">
                     <label for="search" class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Pencarian</label>
-                    <input type="text" id="search" name="search" value="{{ $search }}" placeholder="{{ ($isAdmin || $isTeamParent) ? 'Cari email worker atau nama task...' : 'Cari nama task...' }}" class="w-full rounded-xl border-gray-200 text-sm py-2.5 px-3.5 bg-white">
+                    <input type="text" id="search" name="search" value="{{ $search }}" placeholder="{{ ($isAdmin || $isTeamParent) ? 'Cari email, task, atau note...' : 'Cari nama task atau note...' }}" class="w-full rounded-xl border-gray-200 text-sm py-2.5 px-3.5 bg-white">
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold transition shadow-sm">
+                <div class="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+                    <button type="submit" class="flex-1 lg:flex-none w-full px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold transition shadow-sm whitespace-nowrap">
                         Terapkan
                     </button>
                     @if($search !== '' || $selectedReason !== '' || $source !== '' || $periodKey !== 'current')
-                        <a href="{{ route('rejections.index') }}" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition">
+                        <a href="{{ route('rejections.index') }}" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition whitespace-nowrap">
                             Reset
                         </a>
                     @endif

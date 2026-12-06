@@ -7,6 +7,7 @@ use App\Models\AtlasWorker;
 use App\Models\Partner;
 use App\Models\User;
 use App\Services\CalculatePartnerMetricsService;
+use App\Services\DashboardCacheService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -59,98 +60,135 @@ class RejectionDetailController extends Controller
         }
 
         if ($search !== '') {
-            $baseQuery->where(function ($q) use ($search) {
-                $q->whereHas('atlasWorker', function ($w) use ($search) {
-                    $w->where('atlas_email', 'like', "%{$search}%");
-                })->orWhere('task_name', 'like', "%{$search}%");
+            $matchedWorkerIds = AtlasWorker::query()
+                ->where('atlas_email', 'like', "%{$search}%")
+                ->when($allowedAtlasWorkerIds !== null, fn ($q) => $q->whereIn('id', $allowedAtlasWorkerIds))
+                ->pluck('id');
+
+            $baseQuery->where(function ($q) use ($search, $matchedWorkerIds) {
+                if ($matchedWorkerIds->isNotEmpty()) {
+                    $q->whereIn('atlas_worker_id', $matchedWorkerIds)
+                        ->orWhere('task_name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                } else {
+                    $q->where('task_name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                }
             });
         }
 
-        // 1. Overall summary stats (for the selected scope & period)
-        $agg = (clone $baseQuery)->selectRaw('
-            COALESCE(SUM(worked_minutes), 0) as total_worked,
-            COALESCE(SUM(approved_minutes), 0) as total_approved,
-            COALESCE(SUM(rejected_minutes), 0) as total_rejected,
-            COALESCE(SUM(review_minutes), 0) as total_pending,
-            COUNT(DISTINCT atlas_worker_id) as total_workers,
-            COUNT(DISTINCT CASE WHEN rejected_minutes > 0 THEN atlas_worker_id END) as workers_with_rejections,
-            SUM(CASE WHEN rejected_minutes > 0 THEN 1 ELSE 0 END) as rejected_tasks_count
-        ')->first();
+        // 1 & 2. Summary stats + Reasons Given breakdown (pre-aggregated in SQL, cached 60s per scope & filter)
+        $cacheKey = 'rejections:summary:' . sha1(json_encode([
+            'user_id' => $user->id,
+            'is_admin' => $isAdmin,
+            'period' => $periodKey,
+            'start' => $startDate,
+            'end' => $endDate,
+            'source' => $source,
+            'search' => $search,
+        ]));
 
-        $totalWorked = (float) ($agg->total_worked ?? 0);
-        $totalRejected = (float) ($agg->total_rejected ?? 0);
-        $summary = [
-            'total_worked_minutes' => $totalWorked,
-            'total_approved_minutes' => (float) ($agg->total_approved ?? 0),
-            'total_rejected_minutes' => $totalRejected,
-            'total_pending_minutes' => (float) ($agg->total_pending ?? 0),
-            'rejected_percent' => $totalWorked > 0 ? round(($totalRejected / $totalWorked) * 100, 1) : 0.0,
-            'total_workers' => (int) ($agg->total_workers ?? 0),
-            'workers_with_rejections' => (int) ($agg->workers_with_rejections ?? 0),
-            'rejected_tasks_count' => (int) ($agg->rejected_tasks_count ?? 0),
-        ];
+        $aggregated = app(DashboardCacheService::class)->remember($cacheKey, 60, function () use ($baseQuery) {
+            $agg = (clone $baseQuery)->toBase()->selectRaw('
+                COALESCE(SUM(worked_minutes), 0) as total_worked,
+                COALESCE(SUM(approved_minutes), 0) as total_approved,
+                COALESCE(SUM(rejected_minutes), 0) as total_rejected,
+                COALESCE(SUM(review_minutes), 0) as total_pending,
+                COUNT(DISTINCT atlas_worker_id) as total_workers,
+                COUNT(DISTINCT CASE WHEN rejected_minutes > 0 THEN atlas_worker_id END) as workers_with_rejections,
+                SUM(CASE WHEN rejected_minutes > 0 THEN 1 ELSE 0 END) as rejected_tasks_count
+            ')->first();
 
-        // 2. Reasons Given breakdown + per-worker main reason
-        $rejectedRows = (clone $baseQuery)
-            ->where('rejected_minutes', '>', 0)
-            ->get(['atlas_worker_id', 'rejected_minutes', 'source_details']);
+            $totalWorked = (float) ($agg->total_worked ?? 0);
+            $totalRejected = (float) ($agg->total_rejected ?? 0);
+            $summary = [
+                'total_worked_minutes' => $totalWorked,
+                'total_approved_minutes' => (float) ($agg->total_approved ?? 0),
+                'total_rejected_minutes' => $totalRejected,
+                'total_pending_minutes' => (float) ($agg->total_pending ?? 0),
+                'rejected_percent' => $totalWorked > 0 ? round(($totalRejected / $totalWorked) * 100, 1) : 0.0,
+                'total_workers' => (int) ($agg->total_workers ?? 0),
+                'workers_with_rejections' => (int) ($agg->workers_with_rejections ?? 0),
+                'rejected_tasks_count' => (int) ($agg->rejected_tasks_count ?? 0),
+            ];
 
-        $reasonStats = [];
-        $workerReasonTotals = [];
+            $isMysql = DB::connection()->getDriverName() === 'mysql';
+            $reasonExpr = $isMysql
+                ? "COALESCE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(source_details, '$.rejection_reasons'))), ''), 'Tidak Ada Keterangan')"
+                : "COALESCE(NULLIF(TRIM(json_extract(source_details, '$.rejection_reasons')), ''), 'Tidak Ada Keterangan')";
 
-        foreach ($rejectedRows as $row) {
-            $mins = (float) $row->rejected_minutes;
-            $rawReasons = trim((string) ($row->source_details['rejection_reasons'] ?? ''));
-            $tags = $rawReasons !== ''
-                ? array_values(array_unique(array_filter(array_map('trim', explode(',', $rawReasons)))))
-                : ['Tidak Ada Keterangan'];
+            $groupedRows = (clone $baseQuery)
+                ->toBase()
+                ->where('rejected_minutes', '>', 0)
+                ->selectRaw("atlas_worker_id, {$reasonExpr} as raw_reason, COALESCE(SUM(rejected_minutes), 0) as rejected_sum, COUNT(*) as task_cnt")
+                ->groupBy('atlas_worker_id', DB::raw($reasonExpr))
+                ->get();
 
-            if ($tags === []) {
-                $tags = ['Tidak Ada Keterangan'];
-            }
+            $reasonStats = [];
+            $workerReasonTotals = [];
 
-            foreach ($tags as $tag) {
-                if (! isset($reasonStats[$tag])) {
-                    $reasonStats[$tag] = [
-                        'reason' => $tag,
-                        'rejected_minutes' => 0.0,
-                        'workers' => [],
-                        'tasks_count' => 0,
-                    ];
+            foreach ($groupedRows as $row) {
+                $mins = (float) $row->rejected_sum;
+                $cnt = (int) $row->task_cnt;
+                $rawReasons = trim((string) ($row->raw_reason ?? ''));
+                $tags = $rawReasons !== '' && $rawReasons !== 'null'
+                    ? array_values(array_unique(array_filter(array_map('trim', explode(',', $rawReasons)))))
+                    : ['Tidak Ada Keterangan'];
+
+                if ($tags === []) {
+                    $tags = ['Tidak Ada Keterangan'];
                 }
-                $reasonStats[$tag]['rejected_minutes'] += $mins;
-                $reasonStats[$tag]['workers'][$row->atlas_worker_id] = true;
-                $reasonStats[$tag]['tasks_count']++;
 
-                $workerReasonTotals[$row->atlas_worker_id][$tag] = ($workerReasonTotals[$row->atlas_worker_id][$tag] ?? 0.0) + $mins;
+                foreach ($tags as $tag) {
+                    if (! isset($reasonStats[$tag])) {
+                        $reasonStats[$tag] = [
+                            'reason' => $tag,
+                            'rejected_minutes' => 0.0,
+                            'workers' => [],
+                            'tasks_count' => 0,
+                        ];
+                    }
+                    $reasonStats[$tag]['rejected_minutes'] += $mins;
+                    $reasonStats[$tag]['workers'][$row->atlas_worker_id] = true;
+                    $reasonStats[$tag]['tasks_count'] += $cnt;
+
+                    $workerReasonTotals[$row->atlas_worker_id][$tag] = ($workerReasonTotals[$row->atlas_worker_id][$tag] ?? 0.0) + $mins;
+                }
             }
-        }
 
-        $reasonsBreakdown = collect($reasonStats)
-            ->map(function (array $item) {
-                return [
+            $reasonsBreakdown = collect($reasonStats)
+                ->map(fn (array $item) => [
                     'reason' => $item['reason'],
                     'rejected_minutes' => round($item['rejected_minutes'], 2),
                     'workers_count' => count($item['workers']),
                     'tasks_count' => $item['tasks_count'],
-                ];
-            })
-            ->sortByDesc('rejected_minutes')
-            ->values();
+                ])
+                ->sortByDesc('rejected_minutes')
+                ->values()
+                ->all();
 
+            $workerMainReason = [];
+            foreach ($workerReasonTotals as $awId => $totals) {
+                arsort($totals);
+                $topReason = array_key_first($totals);
+                $workerMainReason[$awId] = [
+                    'reason' => $topReason,
+                    'minutes' => round((float) $totals[$topReason], 2),
+                ];
+            }
+
+            return [
+                'summary' => $summary,
+                'reasonsBreakdown' => $reasonsBreakdown,
+                'workerMainReason' => $workerMainReason,
+            ];
+        });
+
+        $summary = $aggregated['summary'];
+        $reasonsBreakdown = collect($aggregated['reasonsBreakdown']);
+        $workerMainReason = $aggregated['workerMainReason'];
         $mainReason = $reasonsBreakdown->first();
         $maxReasonMinutes = $mainReason ? max(1.0, (float) $mainReason['rejected_minutes']) : 1.0;
-
-        // Compute top reason per worker
-        $workerMainReason = [];
-        foreach ($workerReasonTotals as $awId => $totals) {
-            arsort($totals);
-            $topReason = array_key_first($totals);
-            $workerMainReason[$awId] = [
-                'reason' => $topReason,
-                'minutes' => round((float) $totals[$topReason], 2),
-            ];
-        }
 
         // 3. Apply optional reason filter to detail tables
         $filteredQuery = clone $baseQuery;
