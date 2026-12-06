@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MainAccountRequest;
 use App\Models\Partner;
 use App\Models\User;
+use App\Services\MainAccountMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -12,6 +13,12 @@ use Tests\TestCase;
 class MainAccountRequestTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app(MainAccountMode::class)->update(true);
+    }
 
     public function test_guest_is_redirected_to_register_when_visiting_or_posting_request_page(): void
     {

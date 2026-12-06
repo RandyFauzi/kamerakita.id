@@ -297,6 +297,7 @@
                         Mitra Kordinator
                     </a>
 
+                    @if(app(\App\Services\MainAccountMode::class)->enabled())
                     <a href="{{ route('partners.index', array_merge(request()->except(['role', 'worker_type', 'mitra_parent', 'recruiter_parent', 'page']), ['role' => 'main_account'])) }}" 
                        class="whitespace-nowrap flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-200 ease-out
                        {{ request('role') == 'main_account' && !request('mitra_parent') 
@@ -304,6 +305,7 @@
                           : 'text-gray-500 hover:text-gray-700' }}">
                         Main Account ({{ number_format($summary['total_main_accounts'] ?? 0, 0, ',', '.') }})
                     </a>
+                    @endif
                     
                     <a href="{{ route('partners.index', array_merge(request()->except(['role', 'worker_type', 'mitra_parent', 'recruiter_parent', 'page']), ['role' => 'worker', 'worker_type' => 'langsung'])) }}" 
                        class="whitespace-nowrap flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-200 ease-out
@@ -509,7 +511,9 @@
                                             <option value="">Semua</option>
                                             <option value="worker" {{ $role == 'worker' ? 'selected' : '' }}>Worker</option>
                                             <option value="mitra" {{ $role == 'mitra' ? 'selected' : '' }}>Mitra</option>
-                                            <option value="main_account" {{ $role == 'main_account' ? 'selected' : '' }}>Main Account</option>
+                                            @if(app(\App\Services\MainAccountMode::class)->enabled())
+                                                <option value="main_account" {{ $role == 'main_account' ? 'selected' : '' }}>Main Account</option>
+                                            @endif
                                             <option value="rekruter" {{ $role == 'rekruter' ? 'selected' : '' }}>Rekruter</option>
                                         </select>
                                     </th>

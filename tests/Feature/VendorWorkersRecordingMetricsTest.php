@@ -8,12 +8,19 @@ use App\Models\Partner;
 use App\Models\User;
 use App\Models\VideoWorkReport;
 use App\Services\CalculatePartnerMetricsService;
+use App\Services\MainAccountMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class VendorWorkersRecordingMetricsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app(MainAccountMode::class)->update(true);
+    }
 
     public function test_vendor_workers_page_displays_recording_only_billable_pending_and_reject_metrics(): void
     {

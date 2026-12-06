@@ -604,14 +604,17 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                         <div class="flex flex-wrap items-center gap-1.5">
                             @php
+                                $mainAccountEnabled = app(\App\Services\MainAccountMode::class)->enabled();
                                 $pills = [
                                     ['key' => 'all', 'label' => 'Semua Akun', 'count' => $categoryCounts['all']],
                                     ['key' => 'direct_worker', 'label' => 'Worker Langsung', 'count' => $categoryCounts['direct_worker']],
                                     ['key' => 'under_mitra', 'label' => 'Under Mitra / Sub', 'count' => $categoryCounts['under_mitra']],
                                     ['key' => 'mitra', 'label' => 'Mitra & Timnya', 'count' => $categoryCounts['mitra']],
-                                    ['key' => 'main_account', 'label' => 'Main Account', 'count' => $categoryCounts['main_account']],
-                                    ['key' => 'rekruter', 'label' => 'Rekruter', 'count' => $categoryCounts['rekruter']],
                                 ];
+                                if ($mainAccountEnabled) {
+                                    $pills[] = ['key' => 'main_account', 'label' => 'Main Account', 'count' => $categoryCounts['main_account']];
+                                }
+                                $pills[] = ['key' => 'rekruter', 'label' => 'Rekruter', 'count' => $categoryCounts['rekruter']];
                             @endphp
 
                             @foreach($pills as $pill)

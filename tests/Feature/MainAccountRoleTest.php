@@ -11,12 +11,19 @@ use App\Models\User;
 use App\Models\VideoWorkReport;
 use App\Services\CalculatePartnerMetricsService;
 use App\Services\LeaderboardService;
+use App\Services\MainAccountMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class MainAccountRoleTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app(MainAccountMode::class)->update(true);
+    }
 
     public function test_admin_can_create_and_update_main_account_partner(): void
     {

@@ -19,9 +19,59 @@ class MainAccountSettingsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'worker']))
             ->get(route('admin.settings.index'))->assertForbidden();
 
-        $this->put(route('admin.settings.update'), ['main_account_enabled' => '0'])
+        $this->put(route('admin.settings.update'), ['main_account_enabled' => '1'])
             ->assertForbidden();
-        $this->assertDatabaseHas('application_settings', ['key' => 'main_account', 'enabled' => true]);
+        $this->assertDatabaseHas('application_settings', ['key' => 'main_account', 'enabled' => false]);
+    }
+
+    public function test_main_account_ui_is_hidden_when_disabled_and_migration_converts_accounts_to_workers(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'has_completed_onboarding' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('partners.index'))
+            ->assertOk()
+            ->assertDontSee('Pengajuan Akun Induk')
+            ->assertDontSee('Main Account (');
+
+        $this->actingAs($admin)
+            ->get(route('payments.manage'))
+            ->assertOk()
+            ->assertDontSee('Main Account');
+
+        $mainUser = User::factory()->create(['role' => 'main_account', 'has_completed_onboarding' => true]);
+        $mainPartner = Partner::factory()->create([
+            'user_id' => $mainUser->id,
+            'partner_role' => Partner::ROLE_MAIN_ACCOUNT,
+            'bypass_worker_bank_onboarding' => true,
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+        $subWorker = Partner::factory()->create([
+            'mitra_parent_id' => $mainPartner->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'bypass_worker_bank_onboarding' => true,
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_06_190000_disable_main_account_and_convert_to_workers.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('application_settings', ['key' => 'main_account', 'enabled' => false]);
+        $this->assertDatabaseHas('partners', [
+            'id' => $mainPartner->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'bypass_worker_bank_onboarding' => false,
+        ]);
+        $this->assertDatabaseHas('partners', [
+            'id' => $subWorker->id,
+            'mitra_parent_id' => null,
+            'partner_role' => Partner::ROLE_WORKER,
+            'bypass_worker_bank_onboarding' => false,
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $mainUser->id,
+            'role' => 'worker',
+        ]);
     }
 
     public function test_turning_main_account_off_and_on_preserves_membership_and_scopes_mailbox_access(): void

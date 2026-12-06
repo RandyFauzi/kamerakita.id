@@ -30,7 +30,9 @@
                             <select name="partner_role" id="partner_role" x-model="role" required class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="worker">Worker (Perekam Video)</option>
                                 <option value="mitra">Vendor / Mitra</option>
-                                <option value="main_account">Main Account (Akun Induk Multi-Kontributor)</option>
+                                @if(app(\App\Services\MainAccountMode::class)->enabled())
+                                    <option value="main_account">Main Account (Akun Induk Multi-Kontributor)</option>
+                                @endif
                                 <option value="rekruter">Rekruter (Perekrut Worker)</option>
                             </select>
                             @error('partner_role') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror

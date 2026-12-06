@@ -75,9 +75,9 @@ class RejectionDetailTest extends TestCase
 
         $mitra = Partner::create([
             'user_id' => $mitraUser->id,
-            'partner_role' => Partner::ROLE_MAIN_ACCOUNT,
+            'partner_role' => Partner::ROLE_MITRA,
             'mitra_id' => 'KMK-M100',
-            'full_name' => 'Main Account',
+            'full_name' => 'Mitra Koordinator',
             'whatsapp_number' => '628111111111',
             'email' => 'mitra@example.com',
             'status' => Partner::STATUS_ACTIVE,
