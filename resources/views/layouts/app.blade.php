@@ -78,6 +78,17 @@
         <x-mobile-bottom-nav />
         <x-ios-install-prompt />
 
+        @if(
+            request()->routeIs('dashboard')
+            && Auth::check()
+            && Auth::user()->partner
+            && ! Auth::user()->hasFullAdminAccess()
+            && ! in_array(Auth::user()->role, ['finance', 'hr', 'accountant'], true)
+            && Auth::user()->partner->needsNikReminder()
+        )
+            <x-nik-reminder-modal />
+        @endif
+
         <!-- PWA Service Worker Registration -->
         <script>
             if ('serviceWorker' in navigator) {

@@ -349,4 +349,15 @@ class Partner extends Model
     {
         return $this->hasMany(MainAccountRequest::class);
     }
+
+    /**
+     * WNI partners (country_code null or ID) must be reminded on dashboard while NIK is empty.
+     */
+    public function needsNikReminder(): bool
+    {
+        $country = strtoupper(trim((string) ($this->country_code ?? '')));
+        $isWni = $country === '' || $country === 'ID';
+
+        return $isWni && trim((string) ($this->nik ?? '')) === '';
+    }
 }

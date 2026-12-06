@@ -76,9 +76,9 @@
                         <x-input-error class="mt-2" :messages="$errors->get('partner_email')" />
                     </div>
 
-                    <div>
+                    <div id="nik-field-wrapper" class="scroll-mt-28">
                         <label for="nik" class="block text-sm font-semibold text-gray-700 mb-1">NIK</label>
-                        <input id="nik" name="nik" type="text" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" value="{{ old('nik', $partner->nik) }}">
+                        <input id="nik" name="nik" type="text" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" value="{{ old('nik', $partner->nik) }}">
                         <x-input-error class="mt-2" :messages="$errors->get('nik')" />
                     </div>
 
@@ -148,4 +148,23 @@
             @endif
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (window.location.hash === '#nik' || params.get('focus') === 'nik') {
+                const nikInput = document.getElementById('nik');
+                if (nikInput) {
+                    setTimeout(() => {
+                        nikInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        nikInput.focus({ preventScroll: true });
+                        nikInput.classList.add('ring-2', 'ring-amber-400', 'border-amber-400', 'bg-amber-50/40');
+                        setTimeout(() => {
+                            nikInput.classList.remove('ring-2', 'ring-amber-400', 'border-amber-400', 'bg-amber-50/40');
+                        }, 3000);
+                    }, 120);
+                }
+            }
+        });
+    </script>
 </section>
