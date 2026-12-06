@@ -66,6 +66,7 @@ class Robotics1618Sync
             if ($before['recordings_csv'] !== $metadata['recordings_csv']) {
                 throw new RuntimeException('Snapshot 1618 berubah saat diunduh. Silakan coba lagi.');
             }
+            app(Robotics1618RejectionSummarySync::class)->syncFromMetadata($metadata);
             $run->update(['phase' => 'Memvalidasi seluruh CSV']);
             $validated = fopen($directory.'/validated.jsonl', 'wb');
             $count = 0;

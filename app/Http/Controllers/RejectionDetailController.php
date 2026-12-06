@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AtlasTask;
 use App\Models\AtlasWorker;
+use App\Models\AtlasWorkerRejectionSummary;
 use App\Models\Partner;
 use App\Models\User;
 use App\Services\CalculatePartnerMetricsService;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class RejectionDetailController extends Controller
 {
@@ -59,6 +61,7 @@ class RejectionDetailController extends Controller
             $baseQuery->where('ingest_source', $source);
         }
 
+        $matchedWorkerIds = null;
         if ($search !== '') {
             $matchedWorkerIds = AtlasWorker::query()
                 ->where('atlas_email', 'like', "%{$search}%")
@@ -77,8 +80,39 @@ class RejectionDetailController extends Controller
             });
         }
 
+        // Load 1618 worker-level rejection summaries (AutoQA + Processing) when applicable
+        $workerSummaries = collect();
+        if ($source !== 'atlas' && Schema::hasTable('atlas_worker_rejection_summaries')) {
+            $summaryQuery = AtlasWorkerRejectionSummary::query()
+                ->where('rejected_hours', '>', 0);
+
+            if ($allowedAtlasWorkerIds !== null) {
+                if ($allowedAtlasWorkerIds->isEmpty()) {
+                    $summaryQuery->whereRaw('1 = 0');
+                } else {
+                    $summaryQuery->whereIn('atlas_worker_id', $allowedAtlasWorkerIds);
+                }
+            }
+
+            if ($startDate && $endDate) {
+                $summaryQuery->where('period_start', '<=', $endDate)
+                    ->where('period_end', '>=', $startDate);
+            }
+
+            if ($search !== '') {
+                if ($matchedWorkerIds && $matchedWorkerIds->isNotEmpty()) {
+                    $summaryQuery->whereIn('atlas_worker_id', $matchedWorkerIds);
+                } else {
+                    $summaryQuery->whereRaw('1 = 0');
+                }
+            }
+
+            $workerSummaries = $summaryQuery
+                ->get(['atlas_worker_id', 'rejected_hours', 'reasons', 'main_reason']);
+        }
+
         // 1 & 2. Summary stats + Reasons Given breakdown (pre-aggregated in SQL, cached 60s per scope & filter)
-        $cacheKey = 'rejections:summary:v2:' . sha1(json_encode([
+        $cacheKey = 'rejections:summary:v3:' . sha1(json_encode([
             'user_id' => $user->id,
             'is_admin' => $isAdmin,
             'period' => $periodKey,
@@ -86,9 +120,10 @@ class RejectionDetailController extends Controller
             'end' => $endDate,
             'source' => $source,
             'search' => $search,
+            'has_summaries' => $workerSummaries->count(),
         ]));
 
-        $aggregated = app(DashboardCacheService::class)->remember($cacheKey, 60, function () use ($baseQuery) {
+        $aggregated = app(DashboardCacheService::class)->remember($cacheKey, 60, function () use ($baseQuery, $workerSummaries) {
             $agg = (clone $baseQuery)->toBase()->selectRaw('
                 COALESCE(SUM(worked_minutes), 0) as total_worked,
                 COALESCE(SUM(approved_minutes), 0) as total_approved,
@@ -120,8 +155,62 @@ class RejectionDetailController extends Controller
 
             $reasonStats = [];
             $workerReasonTotals = [];
+            $summaryWorkerIds = [];
+
+            foreach ($workerSummaries as $ws) {
+                $awId = (int) $ws->atlas_worker_id;
+                $reasonsMap = is_array($ws->reasons) ? $ws->reasons : [];
+                $hasAnyReason = false;
+
+                foreach ($reasonsMap as $tag => $hours) {
+                    $tag = trim((string) $tag);
+                    $mins = round((float) $hours * 60, 2);
+                    if ($tag === '' || $mins <= 0) {
+                        continue;
+                    }
+                    $hasAnyReason = true;
+                    $summaryWorkerIds[$awId] = true;
+
+                    if (! isset($reasonStats[$tag])) {
+                        $reasonStats[$tag] = [
+                            'reason' => $tag,
+                            'rejected_minutes' => 0.0,
+                            'workers' => [],
+                            'tasks_count' => 0,
+                        ];
+                    }
+                    $reasonStats[$tag]['rejected_minutes'] += $mins;
+                    $reasonStats[$tag]['workers'][$awId] = true;
+                    $reasonStats[$tag]['tasks_count']++;
+
+                    $workerReasonTotals[$awId][$tag] = ($workerReasonTotals[$awId][$tag] ?? 0.0) + $mins;
+                }
+
+                if (! $hasAnyReason && $ws->main_reason) {
+                    $tag = trim((string) $ws->main_reason);
+                    $mins = round((float) $ws->rejected_hours * 60, 2);
+                    if ($tag !== '' && $mins > 0) {
+                        $summaryWorkerIds[$awId] = true;
+                        if (! isset($reasonStats[$tag])) {
+                            $reasonStats[$tag] = [
+                                'reason' => $tag,
+                                'rejected_minutes' => 0.0,
+                                'workers' => [],
+                                'tasks_count' => 0,
+                            ];
+                        }
+                        $reasonStats[$tag]['rejected_minutes'] += $mins;
+                        $reasonStats[$tag]['workers'][$awId] = true;
+                        $reasonStats[$tag]['tasks_count']++;
+                        $workerReasonTotals[$awId][$tag] = ($workerReasonTotals[$awId][$tag] ?? 0.0) + $mins;
+                    }
+                }
+            }
 
             foreach ($groupedRows as $row) {
+                if (isset($summaryWorkerIds[(int) $row->atlas_worker_id])) {
+                    continue;
+                }
                 $mins = (float) $row->rejected_minutes;
                 $tags = AtlasTask::extractRejectionReasons($row->source_details, $row->notes, $row->source_status);
 
@@ -179,11 +268,33 @@ class RejectionDetailController extends Controller
         // 3. Apply optional reason filter to detail tables
         $filteredQuery = clone $baseQuery;
         if ($selectedReason !== '') {
+            $summaryWorkerIdsForReason = $workerSummaries
+                ->filter(function ($ws) use ($selectedReason) {
+                    $reasons = is_array($ws->reasons) ? $ws->reasons : [];
+                    if (array_key_exists($selectedReason, $reasons)) {
+                        return true;
+                    }
+
+                    return strcasecmp((string) $ws->main_reason, $selectedReason) === 0;
+                })
+                ->pluck('atlas_worker_id')
+                ->unique()
+                ->values()
+                ->all();
+
+            $summaryCoveredWorkerIds = $workerSummaries
+                ->filter(fn ($ws) => ! empty($ws->reasons) || ! empty($ws->main_reason))
+                ->pluck('atlas_worker_id')
+                ->unique()
+                ->values()
+                ->all();
+
             if ($selectedReason === 'Tidak Ada Keterangan') {
                 $genericNotesPlaceholders = implode(',', array_fill(0, count(AtlasTask::GENERIC_REJECTION_NOTES), '?'));
                 $genericStatusPlaceholders = implode(',', array_fill(0, count(AtlasTask::GENERIC_SOURCE_STATUSES), '?'));
 
                 $filteredQuery->where('rejected_minutes', '>', 0)
+                    ->when($summaryCoveredWorkerIds !== [], fn ($q) => $q->whereNotIn('atlas_worker_id', $summaryCoveredWorkerIds))
                     ->where(function ($q) {
                         $q->whereNull('source_details')
                             ->orWhere('source_details', 'not like', '%"rejection_reasons"%')
@@ -208,10 +319,14 @@ class RejectionDetailController extends Controller
                 $kebabReason = str_replace(' ', '-', $lowerReason);
 
                 $filteredQuery->where('rejected_minutes', '>', 0)
-                    ->where(function ($q) use ($escaped, $lowerReason, $snakeReason, $kebabReason) {
+                    ->where(function ($q) use ($escaped, $lowerReason, $snakeReason, $kebabReason, $summaryWorkerIdsForReason) {
                         $q->where('source_details', 'like', "%{$escaped}%")
                             ->orWhere('notes', 'like', "%{$escaped}%")
                             ->orWhereRaw('LOWER(TRIM(source_status)) IN (?, ?, ?)', [$lowerReason, $snakeReason, $kebabReason]);
+
+                        if ($summaryWorkerIdsForReason !== []) {
+                            $q->orWhereIn('atlas_worker_id', $summaryWorkerIdsForReason);
+                        }
                     });
             }
         }
@@ -288,6 +403,7 @@ class RejectionDetailController extends Controller
             'reasonsBreakdown' => $reasonsBreakdown,
             'mainReason' => $mainReason,
             'maxReasonMinutes' => $maxReasonMinutes,
+            'workerMainReason' => $workerMainReason,
             'workerRows' => $workerRows ?? new LengthAwarePaginator([], 0, 25),
             'taskRows' => $taskRows ?? new LengthAwarePaginator([], 0, 25),
         ]);

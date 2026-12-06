@@ -6,6 +6,7 @@ use App\Models\AtlasTask;
 use App\Models\AtlasWorker;
 use App\Models\Partner;
 use App\Models\User;
+use App\Services\Robotics1618RejectionSummarySync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -259,5 +260,79 @@ class RejectionDetailTest extends TestCase
             ->assertSee('Empty drawer')
             ->assertDontSee('Box up decorations')
             ->assertDontSee('Clean counter');
+    }
+
+    public function test_1618_worker_rejection_summaries_sync_and_display_autoqa_reasons(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        $today = now('Asia/Makassar');
+        $periodStart = $today->day <= 15
+            ? $today->copy()->startOfMonth()->toDateString()
+            : $today->copy()->day(16)->toDateString();
+        $periodEnd = $today->day <= 15
+            ? $today->copy()->day(15)->toDateString()
+            : $today->copy()->endOfMonth()->toDateString();
+
+        $worker = AtlasWorker::create([
+            'atlas_email' => 'aikubiru25@kamerakitaid.site',
+            'group' => 'ASTRO',
+            'active' => true,
+        ]);
+
+        AtlasTask::create([
+            'atlas_worker_id' => $worker->id,
+            'atlas_task_id' => str_repeat('9', 24),
+            'task_date' => $today->toDateString(),
+            'task_name' => 'Put away every toy into bins and shelves',
+            'worked_minutes' => 60,
+            'approved_minutes' => 0,
+            'rejected_minutes' => 60,
+            'source_status' => 'rejected',
+            'notes' => 'ok',
+            'ingest_source' => '1618',
+            'source_details' => ['rejection_reasons' => null],
+        ]);
+
+        $synced = app(Robotics1618RejectionSummarySync::class)->syncFromMetadata([
+            'cycles' => [
+                'current' => [
+                    'number' => 5,
+                    'start' => $periodStart,
+                    'end' => $periodEnd,
+                ],
+            ],
+            'workers' => [
+                [
+                    'email' => 'aikubiru25@kamerakitaid.site',
+                    'total' => 1.0,
+                    'billable' => 0.0,
+                    'pending' => 0.0,
+                    'rejected' => 1.0,
+                    'rejected_processing' => 0.0,
+                    'rejected_autoqa' => 1.0,
+                    'reasons' => [
+                        'Duplicate Fraud' => 0.75,
+                        'Wrong Task' => 0.25,
+                    ],
+                    'main_reason' => 'Duplicate Fraud',
+                ],
+            ],
+        ]);
+
+        $this->assertSame(1, $synced);
+
+        $this->actingAs($admin)
+            ->get('/rejections?tab=workers')
+            ->assertOk()
+            ->assertSee('Duplicate Fraud')
+            ->assertSee('Wrong Task')
+            ->assertDontSee('Tidak Ada Keterangan');
+
+        $this->actingAs($admin)
+            ->get('/rejections?tab=tasks&reason=Duplicate%20Fraud')
+            ->assertOk()
+            ->assertSee('Put away every toy into bins and shelves')
+            ->assertSee('Duplicate Fraud')
+            ->assertSee('(Akun 1618)');
     }
 }

@@ -302,6 +302,12 @@
                                 @php
                                     $reasonTags = $task->rejectionReasonLabels();
                                     $hasExplicitReason = $reasonTags !== ['Tidak Ada Keterangan'];
+                                    $accountFallbackReason = ! $hasExplicitReason
+                                        ? ($workerMainReason[$task->atlas_worker_id]['reason'] ?? null)
+                                        : null;
+                                    if ($accountFallbackReason === 'Tidak Ada Keterangan') {
+                                        $accountFallbackReason = null;
+                                    }
                                 @endphp
                                 <tr class="hover:bg-gray-50/70 transition-colors">
                                     <td class="px-5 py-3.5 whitespace-nowrap font-semibold text-gray-900">
@@ -328,12 +334,23 @@
                                         </span>
                                     </td>
                                     <td class="px-5 py-3.5">
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @foreach($reasonTags as $tag)
-                                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $hasExplicitReason ? 'bg-rose-50 text-rose-700' : 'bg-gray-100 text-gray-500' }}">
-                                                    {{ $tag }}
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            @if($hasExplicitReason)
+                                                @foreach($reasonTags as $tag)
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700">
+                                                        {{ $tag }}
+                                                    </span>
+                                                @endforeach
+                                            @elseif($accountFallbackReason)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200" title="Alasan utama dari ringkasan AutoQA/QC akun di 1618 untuk periode ini">
+                                                    {{ $accountFallbackReason }}
+                                                    <span class="text-[10px] font-normal text-amber-600">(Akun 1618)</span>
                                                 </span>
-                                            @endforeach
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-500">
+                                                    Tidak Ada Keterangan
+                                                </span>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
