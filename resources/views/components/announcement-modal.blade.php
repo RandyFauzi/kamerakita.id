@@ -131,8 +131,13 @@
                 </button>
 
                 @if($announcement->cta_url)
+                    @php
+                        $resolvedCtaUrl = \Illuminate\Support\Str::startsWith($announcement->cta_url, ['http://', 'https://'])
+                            ? $announcement->cta_url
+                            : url($announcement->cta_url);
+                    @endphp
                     <a
-                        href="{{ $announcement->cta_url }}"
+                        href="{{ $resolvedCtaUrl }}"
                         @click="dismiss()"
                         class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-sm transition-colors {{ $theme['cta'] }}"
                     >

@@ -49,6 +49,11 @@ class Announcement extends Model
         'accountant_tax' => 'Accountant & Tax',
     ];
 
+    public const CONDITIONS = [
+        'none' => 'Tanpa Syarat Khusus (Semua Target)',
+        'missing_nik_wni' => 'Hanya WNI yang Belum Mengisi NIK',
+    ];
+
     protected $fillable = [
         'title',
         'badge_label',
@@ -59,6 +64,7 @@ class Announcement extends Model
         'cta_url',
         'target_roles',
         'frequency',
+        'condition_type',
         'priority',
         'is_active',
         'starts_at',
@@ -120,6 +126,18 @@ class Announcement extends Model
         return $user->role ? in_array($user->role, $targets, true) : false;
     }
 
+    public function matchesCondition(User $user): bool
+    {
+        if (($this->condition_type ?? 'none') === 'missing_nik_wni') {
+            return $user->partner !== null
+                && ! $user->hasFullAdminAccess()
+                && ! in_array($user->role, ['finance', 'hr', 'accountant', 'accountant_tax'], true)
+                && $user->partner->needsNikReminder();
+        }
+
+        return true;
+    }
+
     public function shouldDisplayForUser(User $user, ?string $sessionId = null, ?CarbonInterface $now = null): bool
     {
         $now ??= now();
@@ -137,6 +155,10 @@ class Announcement extends Model
         }
 
         if (! $this->matchesUser($user)) {
+            return false;
+        }
+
+        if (! $this->matchesCondition($user)) {
             return false;
         }
 

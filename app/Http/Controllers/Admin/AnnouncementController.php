@@ -42,6 +42,7 @@ class AnnouncementController extends Controller
             'roleOptions' => Announcement::ROLE_OPTIONS,
             'frequencies' => Announcement::FREQUENCIES,
             'types' => Announcement::TYPES,
+            'conditions' => Announcement::CONDITIONS,
         ]);
     }
 
@@ -51,6 +52,7 @@ class AnnouncementController extends Controller
             'announcement' => new Announcement([
                 'type' => 'info',
                 'frequency' => 'once',
+                'condition_type' => 'none',
                 'target_roles' => ['all'],
                 'priority' => 0,
                 'is_active' => true,
@@ -58,6 +60,7 @@ class AnnouncementController extends Controller
             'roleOptions' => Announcement::ROLE_OPTIONS,
             'frequencies' => Announcement::FREQUENCIES,
             'types' => Announcement::TYPES,
+            'conditions' => Announcement::CONDITIONS,
         ]);
     }
 
@@ -85,6 +88,7 @@ class AnnouncementController extends Controller
             'roleOptions' => Announcement::ROLE_OPTIONS,
             'frequencies' => Announcement::FREQUENCIES,
             'types' => Announcement::TYPES,
+            'conditions' => Announcement::CONDITIONS,
         ]);
     }
 
@@ -143,6 +147,7 @@ class AnnouncementController extends Controller
             'target_roles' => ['required', 'array', 'min:1'],
             'target_roles.*' => [Rule::in(array_keys(Announcement::ROLE_OPTIONS))],
             'frequency' => ['required', Rule::in(array_keys(Announcement::FREQUENCIES))],
+            'condition_type' => ['nullable', Rule::in(array_keys(Announcement::CONDITIONS))],
             'priority' => ['nullable', 'integer', 'min:-100', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
             'starts_at' => ['nullable', 'date'],
@@ -168,6 +173,7 @@ class AnnouncementController extends Controller
             'cta_url' => $ctaUrl,
             'target_roles' => $roles,
             'frequency' => $data['frequency'],
+            'condition_type' => $data['condition_type'] ?? 'none',
             'priority' => (int) ($data['priority'] ?? 0),
             'is_active' => $request->boolean('is_active'),
             'starts_at' => $data['starts_at'] ?? null,

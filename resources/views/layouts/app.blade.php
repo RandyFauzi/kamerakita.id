@@ -78,19 +78,8 @@
         <x-mobile-bottom-nav />
         <x-ios-install-prompt />
 
-        @if(Auth::check() && ! request()->routeIs('admin.announcements.*'))
+        @if(Auth::check() && ! request()->routeIs('admin.announcements.*', 'profile.edit'))
             <x-announcement-modal />
-        @endif
-
-        @if(
-            request()->routeIs('dashboard')
-            && Auth::check()
-            && Auth::user()->partner
-            && ! Auth::user()->hasFullAdminAccess()
-            && ! in_array(Auth::user()->role, ['finance', 'hr', 'accountant'], true)
-            && Auth::user()->partner->needsNikReminder()
-        )
-            <x-nik-reminder-modal />
         @endif
 
         <!-- PWA Service Worker Registration -->

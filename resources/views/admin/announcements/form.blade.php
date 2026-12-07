@@ -282,16 +282,30 @@
                         </div>
                     </div>
 
-                    <label class="inline-flex items-center gap-2.5 cursor-pointer pt-1">
-                        <input
-                            type="checkbox"
-                            name="is_active"
-                            value="1"
-                            class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                            @checked(old('is_active', $announcement->is_active ?? true))
-                        >
-                        <span class="text-sm font-semibold text-slate-700">Aktifkan pop-up ini</span>
-                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Syarat Khusus Penerima</label>
+                            <select name="condition_type" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                @foreach($conditions as $condKey => $condLabel)
+                                    <option value="{{ $condKey }}" @selected(old('condition_type', $announcement->condition_type ?? 'none') === $condKey)>
+                                        {{ $condLabel }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="flex items-end pb-2">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    name="is_active"
+                                    value="1"
+                                    class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    @checked(old('is_active', $announcement->is_active ?? true))
+                                >
+                                <span class="text-sm font-semibold text-slate-700">Aktifkan pop-up ini</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-3">

@@ -98,6 +98,11 @@
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
                                         {{ $typeLabel }}
                                     </span>
+                                    @if(($item->condition_type ?? 'none') !== 'none')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700">
+                                            {{ $conditions[$item->condition_type] ?? $item->condition_type }}
+                                        </span>
+                                    @endif
                                     @if($item->priority > 0)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">
                                             Prioritas {{ $item->priority }}

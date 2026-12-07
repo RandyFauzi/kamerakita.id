@@ -54,7 +54,7 @@ class AnnouncementFeatureTest extends TestCase
 
         $response->assertRedirect(route('admin.announcements.index'));
 
-        $announcement = Announcement::firstOrFail();
+        $announcement = Announcement::where('title', 'Pengumuman Libur Nasional')->firstOrFail();
         $this->assertSame('Pengumuman Libur Nasional', $announcement->title);
         $this->assertSame(['worker', 'mitra'], $announcement->target_roles);
         $this->assertSame('daily', $announcement->frequency);
@@ -79,7 +79,7 @@ class AnnouncementFeatureTest extends TestCase
             ->delete(route('admin.announcements.destroy', $announcement))
             ->assertRedirect(route('admin.announcements.index'));
 
-        $this->assertDatabaseCount('announcements', 0);
+        $this->assertDatabaseMissing('announcements', ['id' => $announcement->id]);
         Storage::disk('local')->assertMissing($imagePath);
     }
 
@@ -89,6 +89,7 @@ class AnnouncementFeatureTest extends TestCase
         Partner::factory()->create([
             'user_id' => $workerUser->id,
             'partner_role' => Partner::ROLE_WORKER,
+            'nik' => '3201010101990001',
             'status' => Partner::STATUS_ACTIVE,
         ]);
 
@@ -96,6 +97,7 @@ class AnnouncementFeatureTest extends TestCase
         Partner::factory()->create([
             'user_id' => $mitraUser->id,
             'partner_role' => Partner::ROLE_MITRA,
+            'nik' => '3201010101990002',
             'status' => Partner::STATUS_ACTIVE,
         ]);
 
