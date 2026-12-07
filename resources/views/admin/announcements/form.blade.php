@@ -140,16 +140,21 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">
                             Isi Pesan <span class="text-rose-500">*</span>
-                            <span class="font-normal text-slate-400">(mendukung HTML dasar seperti &lt;b&gt;, &lt;ul&gt;, &lt;a&gt;)</span>
+                            <span class="font-normal text-slate-400">(mendukung shortcut Ctrl+B, Ctrl+I, Ctrl+K, dan list)</span>
                         </label>
-                        <textarea
+                        <input
+                            id="announcement-body-input"
+                            type="hidden"
                             name="body"
-                            x-model="body"
-                            rows="5"
-                            required
+                            value="{{ old('body', $announcement->body ?? '') }}"
+                        >
+                        <trix-editor
+                            input="announcement-body-input"
                             placeholder="Tulis informasi yang ingin disampaikan ke pengguna..."
-                            class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"
-                        ></textarea>
+                            @trix-change="body = $event.target.value"
+                            @trix-file-accept.prevent
+                            class="trix-content text-sm text-slate-700 bg-white"
+                        ></trix-editor>
                     </div>
 
                     <!-- Image Upload with Optimization -->
@@ -342,7 +347,10 @@
 
                             <h3 class="mt-2 text-base font-extrabold text-slate-900 leading-snug" x-text="title || 'Judul Pop-up Informasi'"></h3>
 
-                            <div class="mt-2 text-xs text-slate-600 leading-relaxed whitespace-pre-line" x-text="body || 'Isi pesan pengumuman akan tampil di sini...'"></div>
+                            <div
+                                class="mt-2 text-xs text-slate-600 leading-relaxed space-y-1.5 [&_a]:text-blue-600 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                                x-html="body || '<p>Isi pesan pengumuman akan tampil di sini...</p>'"
+                            ></div>
 
                             <div class="mt-5 flex justify-end gap-2">
                                 <span class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600" x-text="ctaUrl ? 'Tutup' : 'Mengerti'"></span>

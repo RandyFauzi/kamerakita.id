@@ -1,6 +1,8 @@
 
 
 import Alpine from 'alpinejs';
+import 'trix';
+import 'trix/dist/trix.css';
 import financeJournal from './finance-journal';
 import { initModernControls } from './modern-controls';
 
