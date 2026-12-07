@@ -78,6 +78,10 @@
         <x-mobile-bottom-nav />
         <x-ios-install-prompt />
 
+        @if(Auth::check() && ! request()->routeIs('admin.announcements.*'))
+            <x-announcement-modal />
+        @endif
+
         @if(
             request()->routeIs('dashboard')
             && Auth::check()

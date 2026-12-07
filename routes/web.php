@@ -262,6 +262,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:superadmin,admin')
         ->name('admin-assistant');
 
+    // Dynamic In-App Announcements (Pop-up Informasi)
+    Route::post('/announcements/{announcement}/dismiss', [\App\Http\Controllers\AnnouncementController::class, 'dismiss'])
+        ->name('announcements.dismiss');
+    Route::get('/announcements/{announcement}/image', [\App\Http\Controllers\AnnouncementController::class, 'image'])
+        ->name('announcements.image');
+
+    Route::prefix('admin/announcements')->name('admin.announcements.')->middleware('role:superadmin,admin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\AnnouncementController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Http\Controllers\Admin\AnnouncementController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\Admin\AnnouncementController::class, 'store'])->name('store');
+        Route::get('/{announcement}/edit', [\App\Http\Controllers\Admin\AnnouncementController::class, 'edit'])->name('edit');
+        Route::put('/{announcement}', [\App\Http\Controllers\Admin\AnnouncementController::class, 'update'])->name('update');
+        Route::post('/{announcement}/toggle', [\App\Http\Controllers\Admin\AnnouncementController::class, 'toggleActive'])->name('toggle');
+        Route::delete('/{announcement}', [\App\Http\Controllers\Admin\AnnouncementController::class, 'destroy'])->name('destroy');
+    });
+
     // MCP Integrations Management
     Route::prefix('admin/integrations/mcp')->name('admin.integrations.mcp.')->middleware('role:superadmin,admin,finance')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\McpConnectionController::class, 'index'])->name('index');
