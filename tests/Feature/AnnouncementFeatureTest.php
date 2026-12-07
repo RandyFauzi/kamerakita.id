@@ -85,6 +85,8 @@ class AnnouncementFeatureTest extends TestCase
 
     public function test_role_targeting_and_schedule_window_are_enforced(): void
     {
+        Announcement::query()->update(['is_active' => false]);
+
         $workerUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
         Partner::factory()->create([
             'user_id' => $workerUser->id,
@@ -137,6 +139,8 @@ class AnnouncementFeatureTest extends TestCase
 
     public function test_frequency_rules_once_per_login_daily_and_always(): void
     {
+        Announcement::query()->update(['is_active' => false]);
+
         $user = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
         $service = app(AnnouncementService::class);
 
