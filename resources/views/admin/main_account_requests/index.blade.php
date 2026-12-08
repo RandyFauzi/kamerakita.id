@@ -193,6 +193,18 @@
             </div>
             @endif
 
+            @if(!($mainAccountEnabled ?? false))
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+                    </svg>
+                    <div class="text-xs text-amber-900 leading-relaxed">
+                        <strong class="font-bold">Mode Arsip Khusus Admin (Read-Only):</strong>
+                        Fitur Akun Induk tetap <b>nonaktif</b> bagi seluruh user/worker dan tombol Approve/Reject dikunci agar tidak ada perubahan role yang bocor. Halaman ini menampilkan arsip Akun Induk dari database beserta sub-akun atau jejak log aktivitas terkait (jika masih tercatat).
+                    </div>
+                </div>
+            @endif
+
             <!-- Navigation Tabs & Search Toolbar -->
             <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
                 <!-- Status Filter Tabs -->
@@ -288,9 +300,29 @@
                             @if($req->notes)
                                 <div class="pt-1 text-gray-500 italic">"{{ $req->notes }}"</div>
                             @endif
+                            @php
+                                $linkedSubs = collect($partner?->workers ?? [])->merge($partner?->recruitedWorkers ?? [])->unique('id');
+                                $userLogs = ($activityLogsByUser ?? collect())->get($req->user_id, collect())->take(5);
+                            @endphp
+                            @if($linkedSubs->isNotEmpty() || $userLogs->isNotEmpty())
+                                <div class="pt-2 mt-2 border-t border-slate-200/80 space-y-1">
+                                    @if($linkedSubs->isNotEmpty())
+                                        <div class="font-bold text-indigo-700">Sub-akun / Rekrutan Terkait ({{ $linkedSubs->count() }}):</div>
+                                        @foreach($linkedSubs as $sub)
+                                            <div class="text-[11px] text-slate-700">• {{ $sub->full_name }} ({{ $sub->email }}) — {{ $sub->mitra_id }}</div>
+                                        @endforeach
+                                    @endif
+                                    @if($userLogs->isNotEmpty())
+                                        <div class="font-bold text-slate-700">Jejak Log Aktivitas:</div>
+                                        @foreach($userLogs as $log)
+                                            <div class="text-[11px] text-slate-500">• [{{ $log->created_at?->format('d M Y') }}] {{ $log->description }}</div>
+                                        @endforeach
+                                    @endif
+                                </div>
+                            @endif
                         </div>
 
-                        @if($req->isPending())
+                        @if($req->isPending() && ($mainAccountEnabled ?? false))
                             <div class="grid grid-cols-2 gap-2 pt-1">
                                 <button type="button" @click='openApprove(@json($payloadJson))' class="kk-modal-btn kk-modal-btn--approve w-full">
                                     Setujui
@@ -380,7 +412,7 @@
                                         </div>
                                     </td>
 
-                                    <!-- Catatan -->
+                                    <!-- Catatan & Sub-akun -->
                                     <td class="px-5 py-4">
                                         @if($req->estimated_accounts)
                                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">
@@ -392,7 +424,25 @@
                                                 "{{ $req->notes }}"
                                             </div>
                                         @endif
-                                        @if(!$req->estimated_accounts && !$req->notes)
+                                        @php
+                                            $linkedSubs = collect($partner?->workers ?? [])->merge($partner?->recruitedWorkers ?? [])->unique('id');
+                                            $userLogs = ($activityLogsByUser ?? collect())->get($req->user_id, collect())->take(5);
+                                        @endphp
+                                        @if($linkedSubs->isNotEmpty() || $userLogs->isNotEmpty())
+                                            <details class="mt-2 text-xs">
+                                                <summary class="cursor-pointer font-bold text-indigo-700 hover:underline">
+                                                    Lihat Sub-akun / Jejak ({{ $linkedSubs->count() }} akun, {{ $userLogs->count() }} log)
+                                                </summary>
+                                                <div class="mt-1.5 space-y-1 rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 max-w-sm">
+                                                    @foreach($linkedSubs as $sub)
+                                                        <div class="text-[11px] text-slate-700">• <b>{{ $sub->full_name }}</b> ({{ $sub->email }}) — {{ $sub->mitra_id }}</div>
+                                                    @endforeach
+                                                    @foreach($userLogs as $log)
+                                                        <div class="text-[11px] text-slate-500">• [{{ $log->created_at?->format('d M Y') }}] {{ $log->description }}</div>
+                                                    @endforeach
+                                                </div>
+                                            </details>
+                                        @elseif(!$req->estimated_accounts && !$req->notes)
                                             <span class="text-xs text-gray-400 italic">-</span>
                                         @endif
                                     </td>
@@ -433,7 +483,7 @@
 
                                     <!-- Aksi -->
                                     <td class="px-5 py-4 whitespace-nowrap text-right">
-                                        @if($req->isPending())
+                                        @if($req->isPending() && ($mainAccountEnabled ?? false))
                                             <div class="flex items-center justify-end gap-2">
                                                 <!-- Tombol Setujui (Opens Custom Modal) -->
                                                 <button type="button"
@@ -451,6 +501,8 @@
                                                     <span>Tolak</span>
                                                 </button>
                                             </div>
+                                        @elseif(!($mainAccountEnabled ?? false))
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Arsip (Read-Only)</span>
                                         @else
                                             <span class="text-xs text-gray-400 font-medium">Selesai</span>
                                         @endif

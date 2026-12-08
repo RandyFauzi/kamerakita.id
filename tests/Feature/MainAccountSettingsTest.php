@@ -143,4 +143,43 @@ class MainAccountSettingsTest extends TestCase
             ->assertSessionHas('success');
         $this->assertTrue($entry->fresh()->is_paid);
     }
+
+    public function test_admin_can_view_main_account_archive_read_only_when_disabled(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'has_completed_onboarding' => true]);
+        $workerUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        $partner = Partner::factory()->create([
+            'user_id' => $workerUser->id,
+            'partner_role' => Partner::ROLE_WORKER,
+            'status' => Partner::STATUS_ACTIVE,
+        ]);
+
+        $req = \App\Models\MainAccountRequest::create([
+            'user_id' => $workerUser->id,
+            'partner_id' => $partner->id,
+            'email' => $workerUser->email,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.main-account-requests.index'))
+            ->assertOk()
+            ->assertSee('Mode Arsip Khusus Admin (Read-Only)');
+
+        $this->actingAs($admin)
+            ->post(route('admin.main-account-requests.approve', $req))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('admin.main-account-requests.reject', $req))
+            ->assertForbidden();
+
+        $this->actingAs($workerUser)
+            ->get(route('admin.main-account-requests.index'))
+            ->assertForbidden();
+
+        $this->actingAs($workerUser)
+            ->get(route('main-account.request'))
+            ->assertNotFound();
+    }
 }

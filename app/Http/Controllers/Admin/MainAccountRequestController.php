@@ -17,10 +17,18 @@ class MainAccountRequestController extends Controller
      */
     public function index(Request $request)
     {
-        $status = $request->input('status', 'pending');
+        $mainAccountEnabled = app(\App\Services\MainAccountMode::class)->enabled();
+        $status = $request->has('status')
+            ? $request->input('status')
+            : ($mainAccountEnabled ? 'pending' : 'approved');
         $search = $request->input('search');
 
-        $query = MainAccountRequest::with(['user', 'partner', 'approvedBy']);
+        $query = MainAccountRequest::with([
+            'user',
+            'partner.workers:id,mitra_parent_id,full_name,email,mitra_id,partner_role,status',
+            'partner.recruitedWorkers:id,recruiter_partner_id,full_name,email,mitra_id,partner_role,status',
+            'approvedBy',
+        ]);
 
         if ($status && in_array($status, ['pending', 'approved', 'rejected'], true)) {
             $query->where('status', $status);
@@ -42,6 +50,21 @@ class MainAccountRequestController extends Controller
 
         $requests = $query->latest('created_at')->paginate(20)->withQueryString();
 
+        $userIds = $requests->pluck('user_id')->filter()->unique()->values();
+        $activityLogsByUser = $userIds->isEmpty()
+            ? collect()
+            : \App\Models\ActivityLog::query()
+                ->whereIn('user_id', $userIds)
+                ->where(function ($q) {
+                    $q->where('activity', 'like', '%worker%')
+                      ->orWhere('activity', 'like', '%sub%')
+                      ->orWhere('description', 'like', '%sub-akun%')
+                      ->orWhere('description', 'like', '%worker%');
+                })
+                ->latest('created_at')
+                ->get()
+                ->groupBy('user_id');
+
         $counts = [
             'all' => MainAccountRequest::count(),
             'pending' => MainAccountRequest::pending()->count(),
@@ -49,7 +72,14 @@ class MainAccountRequestController extends Controller
             'rejected' => MainAccountRequest::rejected()->count(),
         ];
 
-        return view('admin.main_account_requests.index', compact('requests', 'counts', 'status', 'search'));
+        return view('admin.main_account_requests.index', compact(
+            'requests',
+            'counts',
+            'status',
+            'search',
+            'mainAccountEnabled',
+            'activityLogsByUser'
+        ));
     }
 
     /**
@@ -109,6 +139,8 @@ class MainAccountRequestController extends Controller
      */
     public function reject(MainAccountRequest $mainAccountRequest, Request $request)
     {
+        abort_unless(app(\App\Services\MainAccountMode::class)->enabled(), 403);
+
         if ($mainAccountRequest->status !== 'pending') {
             return back()->with('error', 'Permintaan ini sudah pernah diproses sebelumnya.');
         }
