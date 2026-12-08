@@ -7,6 +7,7 @@ use App\Models\PaymentCycle;
 use App\Models\PaymentCycleEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class PaymentBankAccountSortTest extends TestCase
@@ -97,10 +98,22 @@ class PaymentBankAccountSortTest extends TestCase
             ]))
             ->assertOk();
 
-        $csvContent = $exportResponse->streamedContent();
-        $this->assertStringContainsString('100200300', $csvContent);
-        $this->assertStringContainsString('200300400', $csvContent);
-        $this->assertStringNotContainsString('airtm_alpha', $csvContent);
-        $this->assertStringNotContainsString($pEmpty->user->email, $csvContent);
+        $xlsxBytes = $exportResponse->streamedContent();
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pay_export_') . '.xlsx';
+        file_put_contents($tmpFile, $xlsxBytes);
+        try {
+            $spreadsheet = IOFactory::load($tmpFile);
+            $sheetText = collect($spreadsheet->getActiveSheet()->toArray())
+                ->flatten()
+                ->filter()
+                ->implode(' | ');
+        } finally {
+            @unlink($tmpFile);
+        }
+
+        $this->assertStringContainsString('100200300', $sheetText);
+        $this->assertStringContainsString('200300400', $sheetText);
+        $this->assertStringNotContainsString('airtm_alpha', $sheetText);
+        $this->assertStringNotContainsString($pEmpty->user->email, $sheetText);
     }
 }

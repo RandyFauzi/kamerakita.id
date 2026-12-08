@@ -14,6 +14,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ManagePaymentsController extends Controller
@@ -364,74 +371,227 @@ class ManagePaymentsController extends Controller
 
         $slug = $activeCycle ? str()->slug($activeCycle->name) : 'pembayaran';
         $tabSuffix = $filters['tab'] === 'pending' ? '_pending' : '';
-        $filename = "pembayaran_{$slug}{$tabSuffix}_{$variant}_" . now('Asia/Makassar')->format('Ymd_His') . '.csv';
+        $filename = "pembayaran_{$slug}{$tabSuffix}_{$variant}_" . now('Asia/Makassar')->format('Ymd_His') . '.xlsx';
 
-        return response()->streamDownload(function () use ($rows, $variant) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
+        $spreadsheet = $this->buildPaymentSpreadsheet($rows, $variant, $activeCycle, $filters);
 
-            if ($variant === 'bank') {
-                fputcsv($out, [
-                    'Worker email',
-                    'Nama Partner',
-                    'ID KMK',
-                    'Kategori Akun',
-                    'Akun Auto DB',
-                    'Mitra / Main Account Induk',
-                    'Metode / Bank',
-                    'No. Rekening / AirTM',
-                    'Pemilik Rekening',
-                    'Billable hours',
-                    'Rate/Jam (IDR)',
-                    'Yang Perlu dibayarkan (IDR)',
-                    'Status Pembayaran',
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function buildPaymentSpreadsheet(Collection $rows, string $variant, ?PaymentCycle $activeCycle, array $filters): Spreadsheet
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle($variant === 'bank' ? 'Rekap Rekening' : 'Laporan Pembayaran');
+        $sheet->getDefaultRowDimension()->setRowHeight(21);
+
+        $isBank = $variant === 'bank';
+        $parentHeader = app(\App\Services\MainAccountMode::class)->enabled()
+            ? 'Mitra / Main Account Induk'
+            : 'Mitra Induk';
+
+        $headers = $isBank
+            ? [
+                'No',
+                'Worker email',
+                'Nama Partner',
+                'ID KMK',
+                'Kategori Akun',
+                'Akun Auto DB',
+                $parentHeader,
+                'Metode / Bank',
+                'No. Rekening / AirTM',
+                'Pemilik Rekening',
+                'Billable hours',
+                'Rate/Jam (IDR)',
+                'Yang Perlu dibayarkan (IDR)',
+                'Status Pembayaran',
+            ]
+            : [
+                'No',
+                'Worker email',
+                'Billable hours (to be paid)',
+                'Rejected hours',
+                'Not checked yet (hours)',
+                'Total hours',
+                'Recordings',
+                'Yang Perlu dibayarkan (IDR)',
+            ];
+
+        $lastCol = Coordinate::stringFromColumnIndex(count($headers));
+        $cycleTitle = $activeCycle ? $activeCycle->name : 'Semua Cycle';
+        $reportTitle = ($isBank ? 'Rekap Rekening Pembayaran' : 'Laporan Pembayaran') . ' — ' . $cycleTitle;
+
+        $activeFilterTags = [];
+        if ($filters['tab'] === 'pending') {
+            $activeFilterTags[] = 'Tab: Pending';
+        }
+        if ($filters['search'] !== '') {
+            $activeFilterTags[] = 'Cari: ' . $filters['search'];
+        }
+        if ($filters['account_type'] !== 'all') {
+            $activeFilterTags[] = 'Kategori: ' . $filters['account_type'];
+        }
+        if ($filters['pay_status'] !== 'all') {
+            $activeFilterTags[] = 'Status: ' . strtoupper($filters['pay_status']);
+        }
+        if ($filters['sort'] !== 'default') {
+            $activeFilterTags[] = 'Urut: ' . $filters['sort'] . ' (' . strtoupper($filters['dir']) . ')';
+        }
+        $filterDesc = $activeFilterTags ? implode(' | ', $activeFilterTags) : 'Semua Data';
+
+        $sheet->setCellValue('A1', $reportTitle);
+        $sheet->mergeCells("A1:{$lastCol}1");
+        $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 14, 'color' => ['rgb' => '0F172A']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(28);
+
+        $sheet->setCellValue(
+            'A2',
+            'Diekspor: ' . now('Asia/Makassar')->format('d M Y H:i') . ' WITA   |   Jumlah Data: ' . $rows->count() . ' akun   |   Filter: ' . $filterDesc
+        );
+        $sheet->mergeCells("A2:{$lastCol}2");
+        $sheet->getStyle("A2:{$lastCol}2")->applyFromArray([
+            'font' => ['size' => 9.5, 'color' => ['rgb' => '64748B']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(19);
+        $sheet->getRowDimension(3)->setRowHeight(8);
+
+        $headerRow = 4;
+        foreach ($headers as $idx => $heading) {
+            $col = Coordinate::stringFromColumnIndex($idx + 1);
+            $sheet->setCellValue("{$col}{$headerRow}", $heading);
+        }
+
+        $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 10, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E293B']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_LEFT, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '334155']]],
+        ]);
+        $sheet->getStyle("A{$headerRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getRowDimension($headerRow)->setRowHeight(28);
+        $sheet->setAutoFilter("A{$headerRow}:{$lastCol}{$headerRow}");
+        $sheet->freezePane('A5');
+
+        $rightCols = $isBank ? ['K', 'L', 'M'] : ['C', 'D', 'E', 'F', 'G', 'H'];
+        foreach ($rightCols as $col) {
+            $sheet->getStyle("{$col}{$headerRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        }
+        if ($isBank) {
+            $sheet->getStyle("N{$headerRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        }
+
+        $startRow = 5;
+        $currentRow = $startRow;
+        foreach ($rows->values() as $idx => $r) {
+            $no = $idx + 1;
+            if ($isBank) {
+                $parentText = $r['parent_name']
+                    ? ($r['parent_name'] . ($r['parent_mitra_id'] ? " ({$r['parent_mitra_id']})" : ''))
+                    : '-';
+                $statusText = $r['is_paid'] ? 'Paid' : 'Unpaid';
+
+                $sheet->setCellValue("A{$currentRow}", $no);
+                $sheet->setCellValue("B{$currentRow}", (string) $r['worker_email']);
+                $sheet->setCellValue("C{$currentRow}", (string) ($r['partner_name'] ?? '-'));
+                $sheet->setCellValueExplicit("D{$currentRow}", (string) ($r['mitra_id'] ?? '-'), DataType::TYPE_STRING);
+                $sheet->setCellValue("E{$currentRow}", (string) $r['account_category_label']);
+                $sheet->setCellValue("F{$currentRow}", $r['was_auto_created'] ? 'Akun Baru (Auto DB)' : 'Sudah Ada');
+                $sheet->setCellValue("G{$currentRow}", $parentText);
+                $sheet->setCellValue("H{$currentRow}", (string) ($r['bank_name'] ?? '-'));
+                $sheet->setCellValueExplicit("I{$currentRow}", (string) ($r['bank_account_number'] ?? '-'), DataType::TYPE_STRING);
+                $sheet->setCellValue("J{$currentRow}", (string) ($r['bank_account_owner'] ?? '-'));
+                $sheet->setCellValue("K{$currentRow}", round((float) $r['billable_hours'], 2));
+                $sheet->setCellValue("L{$currentRow}", (int) round((float) $r['hourly_rate_idr']));
+                $sheet->setCellValue("M{$currentRow}", (int) round((float) $r['amount_to_pay_idr']));
+                $sheet->setCellValue("N{$currentRow}", $statusText);
+
+                $sheet->getStyle("K{$currentRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle("L{$currentRow}:M{$currentRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+                $sheet->getStyle("N{$currentRow}")->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => $r['is_paid'] ? '065F46' : '92400E']],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $r['is_paid'] ? 'D1FAE5' : 'FEF3C7']],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
                 ]);
-
-                foreach ($rows as $r) {
-                    fputcsv($out, [
-                        $r['worker_email'],
-                        $r['partner_name'] ?? '-',
-                        $r['mitra_id'] ?? '-',
-                        $r['account_category_label'],
-                        $r['was_auto_created'] ? 'Akun Baru (Auto DB)' : 'Sudah Ada',
-                        $r['parent_name'] ? ($r['parent_name'] . ($r['parent_mitra_id'] ? " ({$r['parent_mitra_id']})" : '')) : '-',
-                        $r['bank_name'] ?? '-',
-                        $r['bank_account_number'] ?? '-',
-                        $r['bank_account_owner'] ?? '-',
-                        number_format($r['billable_hours'], 2, '.', ''),
-                        $r['hourly_rate_idr'],
-                        $r['amount_to_pay_idr'],
-                        $r['is_paid'] ? 'Paid' : 'Unpaid',
-                    ]);
-                }
             } else {
-                fputcsv($out, [
-                    'Worker email',
-                    'Billable hours (to be paid)',
-                    'Rejected hours',
-                    'Not checked yet (hours)',
-                    'Total hours',
-                    'Recordings',
-                    'Yang Perlu dibayarkan',
-                ]);
+                $sheet->setCellValue("A{$currentRow}", $no);
+                $sheet->setCellValue("B{$currentRow}", (string) $r['worker_email']);
+                $sheet->setCellValue("C{$currentRow}", round((float) $r['billable_hours'], 2));
+                $sheet->setCellValue("D{$currentRow}", round((float) $r['rejected_hours'], 2));
+                $sheet->setCellValue("E{$currentRow}", round((float) $r['not_checked_hours'], 2));
+                $sheet->setCellValue("F{$currentRow}", round((float) $r['total_hours'], 2));
+                $sheet->setCellValue("G{$currentRow}", (int) $r['recordings_count']);
+                $sheet->setCellValue("H{$currentRow}", (int) round((float) $r['amount_to_pay_idr']));
 
-                foreach ($rows as $r) {
-                    fputcsv($out, [
-                        $r['worker_email'],
-                        number_format($r['billable_hours'], 2, '.', ''),
-                        number_format($r['rejected_hours'], 2, '.', ''),
-                        number_format($r['not_checked_hours'], 2, '.', ''),
-                        number_format($r['total_hours'], 2, '.', ''),
-                        $r['recordings_count'],
-                        $r['amount_to_pay_idr'],
-                    ]);
-                }
+                $sheet->getStyle("C{$currentRow}:F{$currentRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle("G{$currentRow}")->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getStyle("H{$currentRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
             }
 
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+            $bgHex = ($idx % 2 === 1) ? 'F8FAFC' : 'FFFFFF';
+            $styleRange = $isBank ? "A{$currentRow}:M{$currentRow}" : "A{$currentRow}:H{$currentRow}";
+            $sheet->getStyle($styleRange)->applyFromArray([
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $bgHex]],
+            ]);
+            $sheet->getStyle("A{$currentRow}:{$lastCol}{$currentRow}")->applyFromArray([
+                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'E2E8F0']]],
+            ]);
+            $sheet->getStyle("A{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getRowDimension($currentRow)->setRowHeight(22);
+            $currentRow++;
+        }
+
+        if ($rows->isNotEmpty()) {
+            $endDataRow = $currentRow - 1;
+            $sheet->setCellValue("A{$currentRow}", '');
+            $sheet->setCellValue("B{$currentRow}", 'TOTAL (' . $rows->count() . ' akun)');
+            if ($isBank) {
+                $sheet->setCellValue("K{$currentRow}", "=SUM(K{$startRow}:K{$endDataRow})");
+                $sheet->setCellValue("M{$currentRow}", "=SUM(M{$startRow}:M{$endDataRow})");
+                $sheet->getStyle("K{$currentRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle("M{$currentRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            } else {
+                foreach (['C', 'D', 'E', 'F'] as $hCol) {
+                    $sheet->setCellValue("{$hCol}{$currentRow}", "=SUM({$hCol}{$startRow}:{$hCol}{$endDataRow})");
+                    $sheet->getStyle("{$hCol}{$currentRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+                }
+                $sheet->setCellValue("G{$currentRow}", "=SUM(G{$startRow}:G{$endDataRow})");
+                $sheet->getStyle("G{$currentRow}")->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->setCellValue("H{$currentRow}", "=SUM(H{$startRow}:H{$endDataRow})");
+                $sheet->getStyle("H{$currentRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            }
+
+            $sheet->getStyle("A{$currentRow}:{$lastCol}{$currentRow}")->applyFromArray([
+                'font' => ['bold' => true, 'size' => 10, 'color' => ['rgb' => '0F172A']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F1F5F9']],
+                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+                'borders' => [
+                    'top' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => '334155']],
+                    'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['rgb' => '334155']],
+                    'left' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+                    'right' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
+                ],
+            ]);
+            $sheet->getRowDimension($currentRow)->setRowHeight(25);
+        }
+
+        foreach (range(1, count($headers)) as $colIdx) {
+            $colLetter = Coordinate::stringFromColumnIndex($colIdx);
+            $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+        }
+        $sheet->getColumnDimension('A')->setAutoSize(false)->setWidth(6);
+
+        return $spreadsheet;
     }
 
     private function buildCycleRows(PaymentCycle $cycle): Collection

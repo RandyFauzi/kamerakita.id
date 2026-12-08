@@ -769,16 +769,16 @@
                                             @click="showExportMenu = false"
                                             class="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
                                         >
-                                            <span>Export Rekening (CSV)</span>
-                                            <span class="text-[10px] text-slate-400">Bank + Nominal</span>
+                                            <span>Export Rekening (Excel)</span>
+                                            <span class="text-[10px] text-slate-400">.xlsx</span>
                                         </a>
                                         <a
                                             :href="exportUrl('sheet')"
                                             @click="showExportMenu = false"
                                             class="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
                                         >
-                                            <span>Export Sheet (CSV)</span>
-                                            <span class="text-[10px] text-slate-400">Ringkas</span>
+                                            <span>Export Sheet (Excel)</span>
+                                            <span class="text-[10px] text-slate-400">.xlsx</span>
                                         </a>
                                     </div>
                                 </div>

@@ -157,10 +157,19 @@ class ManagePaymentsPageTest extends TestCase
             'variant' => 'sheet',
         ]));
         $export->assertOk();
-        $csvOut = $export->streamedContent();
-        $this->assertStringContainsString('baru_excel01@kamerakitaid.site', $csvOut);
-        $this->assertStringContainsString('Yang Perlu dibayarkan', $csvOut);
-        $this->assertStringNotContainsString('Approved share', $csvOut);
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pay_sheet_') . '.xlsx';
+        file_put_contents($tmpFile, $export->streamedContent());
+        try {
+            $sheetText = collect(\PhpOffice\PhpSpreadsheet\IOFactory::load($tmpFile)->getActiveSheet()->toArray())
+                ->flatten()
+                ->filter()
+                ->implode(' | ');
+        } finally {
+            @unlink($tmpFile);
+        }
+        $this->assertStringContainsString('baru_excel01@kamerakitaid.site', $sheetText);
+        $this->assertStringContainsString('Yang Perlu dibayarkan', $sheetText);
+        $this->assertStringNotContainsString('Approved share', $sheetText);
 
         // Customize rate per Mitra team ($mitra -> 80.000/jam) & recalculate totals
         $this->actingAs($admin)
