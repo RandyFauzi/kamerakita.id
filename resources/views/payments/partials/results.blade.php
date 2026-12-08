@@ -83,7 +83,12 @@
                             @if($filters['sort'] === 'worker_email')<span>{{ $filters['dir'] === 'asc' ? '▲' : '▼' }}</span>@endif
                         </a>
                     </th>
-                    <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Rekening</th>
+                    <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">
+                        <a href="{{ $sortUrl('bank_account_number') }}" @click.prevent="toggleSort('bank_account_number')" class="inline-flex items-center gap-1 hover:text-indigo-300">
+                            Rekening
+                            @if($filters['sort'] === 'bank_account_number')<span>{{ $filters['dir'] === 'asc' ? '▲' : '▼' }}</span>@endif
+                        </a>
+                    </th>
                     @if($isPendingTab)
                         <th class="px-3 py-2.5 text-right font-bold bg-amber-900/40 text-amber-200 whitespace-nowrap">
                             <a href="{{ $sortUrl('not_checked_hours') }}" @click.prevent="toggleSort('not_checked_hours')" class="inline-flex items-center justify-end gap-1 hover:text-white">

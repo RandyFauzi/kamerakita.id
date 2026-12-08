@@ -666,6 +666,7 @@ class ManagePaymentsController extends Controller
 
         $allowedSorts = [
             'worker_email',
+            'bank_account_number',
             'billable_hours',
             'rejected_hours',
             'not_checked_hours',
@@ -675,7 +676,29 @@ class ManagePaymentsController extends Controller
             'estimated_pending_idr',
         ];
 
-        if (in_array($sort, $allowedSorts, true)) {
+        if ($sort === 'bank_account_number') {
+            $filtered = $filtered->sort(function (array $a, array $b) use ($desc) {
+                $valA = trim((string) ($a['bank_account_number'] ?? ''));
+                $valB = trim((string) ($b['bank_account_number'] ?? ''));
+
+                if ($valA === '' && $valB === '') {
+                    return strnatcasecmp((string) $a['worker_email'], (string) $b['worker_email']);
+                }
+                if ($valA === '') {
+                    return 1;
+                }
+                if ($valB === '') {
+                    return -1;
+                }
+
+                $cmp = strnatcasecmp($valA, $valB);
+                if ($cmp === 0) {
+                    $cmp = strnatcasecmp((string) ($a['bank_name'] ?? ''), (string) ($b['bank_name'] ?? ''));
+                }
+
+                return $desc ? -$cmp : $cmp;
+            });
+        } elseif (in_array($sort, $allowedSorts, true)) {
             $filtered = $desc
                 ? $filtered->sortByDesc($sort, SORT_NATURAL | SORT_FLAG_CASE)
                 : $filtered->sortBy($sort, SORT_NATURAL | SORT_FLAG_CASE);

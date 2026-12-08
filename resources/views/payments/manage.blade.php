@@ -90,10 +90,26 @@
                     this.filterState.dir = this.filterState.dir === 'desc' ? 'asc' : 'desc';
                 } else {
                     this.filterState.sort = col;
-                    this.filterState.dir = col === 'worker_email' ? 'asc' : 'desc';
+                    this.filterState.dir = ['worker_email', 'bank_account_number'].includes(col) ? 'asc' : 'desc';
                 }
                 this.filterState.page = 1;
                 this.applyFilter();
+            },
+            applySortPreset(value) {
+                if (value === 'default') {
+                    this.filterState.sort = 'default';
+                    this.filterState.dir = 'asc';
+                } else {
+                    const [col, dir] = value.split(':');
+                    this.filterState.sort = col || 'default';
+                    this.filterState.dir = dir || 'asc';
+                }
+                this.filterState.page = 1;
+                this.applyFilter();
+            },
+            currentSortPreset() {
+                if (!this.filterState.sort || this.filterState.sort === 'default') return 'default';
+                return `${this.filterState.sort}:${this.filterState.dir || 'asc'}`;
             },
             resetFilters() {
                 this.filterState.search = '';
@@ -657,6 +673,20 @@
                         </div>
 
                         <div class="flex items-center gap-2">
+                            <select
+                                :value="currentSortPreset()"
+                                @change="applySortPreset($event.target.value)"
+                                aria-label="Urutkan data pembayaran"
+                                class="rounded-full border-slate-200 bg-slate-50 focus:bg-white text-xs py-1.5 pl-3 pr-7 focus:border-indigo-500 focus:ring-indigo-500 font-semibold text-slate-700"
+                            >
+                                <option value="default">Urutan Default</option>
+                                <option value="bank_account_number:asc">No. Rekening (A-Z / 0-9)</option>
+                                <option value="bank_account_number:desc">No. Rekening (Z-A / 9-0)</option>
+                                <option value="worker_email:asc">Email Worker (A-Z)</option>
+                                <option value="amount_to_pay_idr:desc">Nominal Bayar (Tertinggi)</option>
+                                <option value="billable_hours:desc">Jam Billable (Tertinggi)</option>
+                            </select>
+
                             <button
                                 type="button"
                                 x-show="hasActiveFilters()"
