@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AdminTask extends Model
 {
     public const STATUSES = [
-        'backlog' => 'Backlog',
+        'backlog' => 'Development',
         'ready' => 'Siap',
         'in_progress' => 'Dikerjakan',
         'review' => 'Perlu Review',

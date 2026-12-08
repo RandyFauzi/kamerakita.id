@@ -10,7 +10,7 @@ export default function createAdminTaskBoard(config) {
     }[c]));
 
     const statusMeta = {
-        backlog: { label: 'Backlog', dot: 'bg-slate-400', bar: 'bg-slate-600', badge: 'bg-slate-100 text-slate-700' },
+        backlog: { label: 'Development', dot: 'bg-slate-400', bar: 'bg-slate-600', badge: 'bg-slate-100 text-slate-700' },
         ready: { label: 'Siap', dot: 'bg-sky-500', bar: 'bg-sky-600', badge: 'bg-sky-50 text-sky-700' },
         in_progress: { label: 'Dikerjakan', dot: 'bg-blue-600', bar: 'bg-blue-600', badge: 'bg-blue-50 text-blue-700' },
         review: { label: 'Perlu Review', dot: 'bg-violet-500', bar: 'bg-violet-600', badge: 'bg-violet-50 text-violet-700' },
