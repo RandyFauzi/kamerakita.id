@@ -192,6 +192,11 @@
                                     type="checkbox"
                                     value="{{ $row['entry_id'] }}"
                                     x-model.number="selectedIds"
+                                    data-entry-checkbox="{{ $row['entry_id'] }}"
+                                    data-amount="{{ (int) round((float) $row['amount_to_pay_idr']) }}"
+                                    data-bank="{{ strtolower(trim((string) ($row['bank_name'] ?? ''))) }}"
+                                    data-account="{{ strtolower(preg_replace('/\s+/', '', trim((string) ($row['bank_account_number'] ?? '')))) }}"
+                                    data-method="{{ strtolower(trim((string) ($row['payment_method'] ?? 'bank'))) }}"
                                     class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 >
                             </td>

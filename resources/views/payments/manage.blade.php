@@ -181,6 +181,46 @@
             toggleAll(checked) {
                 this.selectedIds = checked ? [...this.allPageIds] : [];
             },
+            formatIdr(amount) {
+                return 'Rp ' + Math.round(Number(amount || 0)).toLocaleString('id-ID');
+            },
+            selectedSummary() {
+                let gross = 0;
+                let hasMandiri = false;
+                const nonMandiriAccounts = new Set();
+
+                for (const id of this.selectedIds) {
+                    const el = document.querySelector(`[data-entry-checkbox="${id}"]`);
+                    if (!el) continue;
+
+                    gross += Number(el.dataset.amount || 0);
+                    const method = (el.dataset.method || 'bank').toLowerCase();
+                    const bank = (el.dataset.bank || '').toLowerCase();
+                    const account = (el.dataset.account || '').toLowerCase();
+
+                    if (method === 'airtm') {
+                        continue;
+                    }
+
+                    if (bank.includes('mandiri')) {
+                        hasMandiri = true;
+                    } else if (bank !== '' || account !== '') {
+                        nonMandiriAccounts.add(`${bank}|${account}`);
+                    }
+                }
+
+                const nonMandiriCount = nonMandiriAccounts.size;
+                const fee = nonMandiriCount * 2500;
+                const net = Math.max(0, gross - fee);
+
+                return {
+                    gross,
+                    fee,
+                    net,
+                    nonMandiriCount,
+                    hasMandiri,
+                };
+            },
             handleFilePicked(files) {
                 if (files && files.length > 0) {
                     this.selectedFileName = files[0].name;
@@ -704,13 +744,53 @@
                 <!-- Bulk Action Bar -->
                 <div
                     x-show="selectedIds.length > 0"
+                    x-data="{ get summary() { return selectedSummary(); } }"
                     style="display: none;"
-                    class="bg-slate-900 text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+                    class="sticky top-3 z-30 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-4 sm:px-5 py-3.5 shadow-xl border border-slate-700/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5"
                 >
-                    <div class="text-xs sm:text-sm font-medium">
-                        <strong x-text="selectedIds.length"></strong> akun dipilih pada halaman ini
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <div class="inline-flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-extrabold tabular-nums">
+                                <span x-text="selectedIds.length"></span>&nbsp;akun dipilih
+                            </span>
+                            <button
+                                type="button"
+                                @click="selectedIds = []"
+                                class="text-[11px] font-semibold text-slate-400 hover:text-white underline underline-offset-2 transition-colors"
+                            >
+                                Batal
+                            </button>
+                        </div>
+
+                        <div class="h-4 w-px bg-slate-700 hidden sm:block"></div>
+
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+                            <div class="inline-flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5">
+                                <span class="text-slate-400 font-medium">Total Bayar:</span>
+                                <span class="font-extrabold text-white tabular-nums" x-text="formatIdr(summary.gross)"></span>
+                            </div>
+
+                            <template x-if="summary.nonMandiriCount > 0">
+                                <div class="inline-flex items-center gap-1.5 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-1.5 text-rose-200">
+                                    <span class="font-semibold">Non-Mandiri (<span x-text="summary.nonMandiriCount"></span> rek):</span>
+                                    <span class="font-extrabold text-rose-300 tabular-nums" x-text="'- ' + formatIdr(summary.fee)"></span>
+                                </div>
+                            </template>
+
+                            <template x-if="summary.nonMandiriCount === 0 && summary.hasMandiri">
+                                <div class="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-2.5 py-1.5 text-emerald-300 font-semibold">
+                                    Mandiri (Bebas Biaya Admin)
+                                </div>
+                            </template>
+
+                            <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 rounded-xl px-3 py-1.5">
+                                <span class="text-emerald-200 font-semibold">Net Transfer:</span>
+                                <span class="font-extrabold text-emerald-300 tabular-nums text-sm" x-text="formatIdr(summary.net)"></span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <form action="{{ route('payments.update-rates', $activeCycle) }}" method="POST" class="inline-flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-700">
                             @csrf
                             <input type="hidden" name="scope" value="entries">
@@ -729,7 +809,7 @@
                             <template x-for="id in selectedIds" :key="'p-' + id">
                                 <input type="hidden" name="entry_ids[]" :value="id">
                             </template>
-                            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white transition-colors">
+                            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white transition-colors shadow-sm">
                                 Tandai Sudah Dibayar
                             </button>
                         </form>

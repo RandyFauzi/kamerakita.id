@@ -61,7 +61,11 @@ class PaymentBankAccountSortTest extends TestCase
         $ascResponse = $this->actingAs($admin)
             ->get(route('payments.manage', ['cycle_id' => $cycle->id, 'sort' => 'bank_account_number', 'dir' => 'asc']))
             ->assertOk()
-            ->assertSee('No. Rekening (A-Z / 0-9)');
+            ->assertSee('No. Rekening (A-Z / 0-9)')
+            ->assertSee('Total Bayar:')
+            ->assertSee('Net Transfer:')
+            ->assertSee('data-amount="600000"', false)
+            ->assertSee('data-bank="bca"', false);
 
         $ascResponse->assertSeeInOrder([
             '100200300',
