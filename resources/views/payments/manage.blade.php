@@ -19,232 +19,238 @@
         $fmtIdr = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
     @endphp
 
-    <div
-        x-data="{
-            showImportModal: false,
-            showFinancialsModal: false,
-            showRatesModal: false,
-            rateModalScope: 'parent',
-            rateModalParentId: @js($filters['parent_id'] ?? ''),
-            rateModalEntryId: null,
-            rateModalLabel: '',
-            rateModalValue: {{ $activeCycle?->worker_rate_idr ?? 60000 }},
-            dragActive: false,
-            selectedFileName: '',
-            selectedIds: [],
-            selectionSummary: { gross: 0, fee: 0, net: 0, nonMandiriCount: 0, hasMandiri: false },
-            init() {
-                this.$watch('selectedIds', () => this.recomputeSelectionSummary());
-            },
-            allPageIds: @json($displayRows->pluck('entry_id')->filter()->values()->all()),
-            cycleId: @js($activeCycle?->id),
-            filterState: {
-                tab: @js($filters['tab']),
-                search: @js($filters['search']),
-                account_type: @js($filters['account_type']),
-                parent_id: @js($filters['parent_id']),
-                pay_status: @js($filters['pay_status']),
-                sort: @js($filters['sort']),
-                dir: @js($filters['dir']),
-                per_page: @js($filters['per_page']),
-                page: 1,
-            },
-            isFiltering: false,
-            hasActiveFilter: @js($hasActiveFilter),
-            filteredCount: {{ $filteredSummary['count'] }},
-            searchTimer: null,
-            fetchSeq: 0,
-            hasActiveFilters() {
-                return (this.filterState.search || '').trim() !== ''
-                    || this.filterState.account_type !== 'all'
-                    || this.filterState.parent_id !== ''
-                    || this.filterState.pay_status !== 'all';
-            },
-            buildFilterParams(extra = {}) {
-                const params = new URLSearchParams();
-                if (this.cycleId) params.set('cycle_id', this.cycleId);
-                if (this.filterState.tab === 'pending') params.set('tab', 'pending');
-                if (this.filterState.search.trim() !== '') params.set('search', this.filterState.search.trim());
-                if (this.filterState.account_type !== 'all') params.set('account_type', this.filterState.account_type);
-                if (this.filterState.parent_id !== '') params.set('parent_id', this.filterState.parent_id);
-                if (this.filterState.pay_status !== 'all') params.set('pay_status', this.filterState.pay_status);
-                if (this.filterState.sort !== 'default') params.set('sort', this.filterState.sort);
-                if (this.filterState.sort !== 'default' && this.filterState.dir !== 'asc') params.set('dir', this.filterState.dir);
-                if (this.filterState.per_page !== '100') params.set('per_page', this.filterState.per_page);
-                if (this.filterState.page > 1) params.set('page', this.filterState.page);
-                Object.entries(extra).forEach(([k, v]) => params.set(k, v));
-                return params;
-            },
-            exportUrl(variant) {
-                return '{{ route('payments.export-csv') }}?' + this.buildFilterParams({ variant }).toString();
-            },
-            onSearchInput() {
-                clearTimeout(this.searchTimer);
-                this.filterState.page = 1;
-                this.searchTimer = setTimeout(() => this.applyFilter(), 180);
-            },
-            setFilter(key, value) {
-                if (this.filterState[key] === value && key !== 'page') return;
-                this.filterState[key] = value;
-                if (key !== 'page') this.filterState.page = 1;
-                this.applyFilter();
-            },
-            toggleSort(col) {
-                if (this.filterState.sort === col) {
-                    this.filterState.dir = this.filterState.dir === 'desc' ? 'asc' : 'desc';
-                } else {
-                    this.filterState.sort = col;
-                    this.filterState.dir = ['worker_email', 'bank_account_number'].includes(col) ? 'asc' : 'desc';
-                }
-                this.filterState.page = 1;
-                this.applyFilter();
-            },
-            applySortPreset(value) {
-                if (value === 'default') {
-                    this.filterState.sort = 'default';
-                    this.filterState.dir = 'asc';
-                } else {
-                    const [col, dir] = value.split(':');
-                    this.filterState.sort = col || 'default';
-                    this.filterState.dir = dir || 'asc';
-                }
-                this.filterState.page = 1;
-                this.applyFilter();
-            },
-            currentSortPreset() {
-                if (!this.filterState.sort || this.filterState.sort === 'default') return 'default';
-                return `${this.filterState.sort}:${this.filterState.dir || 'asc'}`;
-            },
-            resetFilters() {
-                this.filterState.search = '';
-                this.filterState.account_type = 'all';
-                this.filterState.parent_id = '';
-                this.filterState.pay_status = 'all';
-                this.filterState.page = 1;
-                this.applyFilter();
-            },
-            handlePaginationClick(event) {
-                const link = event.target.closest('a[href]');
-                if (!link) return;
-                event.preventDefault();
-                try {
-                    const url = new URL(link.href);
-                    const p = parseInt(url.searchParams.get('page') || '1', 10);
-                    this.filterState.page = Number.isNaN(p) ? 1 : p;
+    <script>
+        window.paymentManager = function () {
+            return {
+                showImportModal: false,
+                showFinancialsModal: false,
+                showRatesModal: false,
+                rateModalScope: 'parent',
+                rateModalParentId: @js($filters['parent_id'] ?? ''),
+                rateModalEntryId: null,
+                rateModalLabel: '',
+                rateModalValue: {{ $activeCycle?->worker_rate_idr ?? 60000 }},
+                dragActive: false,
+                selectedFileName: '',
+                selectedIds: [],
+                selectionSummary: { gross: 0, fee: 0, net: 0, nonMandiriCount: 0, hasMandiri: false },
+                init() {
+                    this.$watch('selectedIds', () => this.recomputeSelectionSummary());
+                },
+                allPageIds: @json($displayRows->pluck('entry_id')->filter()->values()->all()),
+                cycleId: @js($activeCycle?->id),
+                filterState: {
+                    tab: @js($filters['tab']),
+                    search: @js($filters['search']),
+                    account_type: @js($filters['account_type']),
+                    parent_id: @js($filters['parent_id']),
+                    pay_status: @js($filters['pay_status']),
+                    sort: @js($filters['sort']),
+                    dir: @js($filters['dir']),
+                    per_page: @js($filters['per_page']),
+                    page: 1,
+                },
+                isFiltering: false,
+                hasActiveFilter: @js($hasActiveFilter),
+                filteredCount: {{ $filteredSummary['count'] }},
+                searchTimer: null,
+                fetchSeq: 0,
+                hasActiveFilters() {
+                    return (this.filterState.search || '').trim() !== ''
+                        || this.filterState.account_type !== 'all'
+                        || this.filterState.parent_id !== ''
+                        || this.filterState.pay_status !== 'all';
+                },
+                buildFilterParams(extra = {}) {
+                    const params = new URLSearchParams();
+                    if (this.cycleId) params.set('cycle_id', this.cycleId);
+                    if (this.filterState.tab === 'pending') params.set('tab', 'pending');
+                    if (this.filterState.search.trim() !== '') params.set('search', this.filterState.search.trim());
+                    if (this.filterState.account_type !== 'all') params.set('account_type', this.filterState.account_type);
+                    if (this.filterState.parent_id !== '') params.set('parent_id', this.filterState.parent_id);
+                    if (this.filterState.pay_status !== 'all') params.set('pay_status', this.filterState.pay_status);
+                    if (this.filterState.sort !== 'default') params.set('sort', this.filterState.sort);
+                    if (this.filterState.sort !== 'default' && this.filterState.dir !== 'asc') params.set('dir', this.filterState.dir);
+                    if (this.filterState.per_page !== '100') params.set('per_page', this.filterState.per_page);
+                    if (this.filterState.page > 1) params.set('page', this.filterState.page);
+                    Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+                    return params;
+                },
+                exportUrl(variant) {
+                    return '{{ route('payments.export-csv') }}?' + this.buildFilterParams({ variant }).toString();
+                },
+                onSearchInput() {
+                    clearTimeout(this.searchTimer);
+                    this.filterState.page = 1;
+                    this.searchTimer = setTimeout(() => this.applyFilter(), 180);
+                },
+                setFilter(key, value) {
+                    if (this.filterState[key] === value && key !== 'page') return;
+                    this.filterState[key] = value;
+                    if (key !== 'page') this.filterState.page = 1;
                     this.applyFilter();
-                } catch (e) {}
-            },
-            async applyFilter() {
-                if (!this.cycleId) return;
-                const seq = ++this.fetchSeq;
-                this.isFiltering = true;
-                const cleanParams = this.buildFilterParams();
-                const partialParams = this.buildFilterParams({ partial: '1' });
-
-                const browserUrl = '{{ route('payments.manage') }}' + (cleanParams.toString() ? '?' + cleanParams.toString() : '');
-                window.history.replaceState({}, '', browserUrl);
-
-                try {
-                    const res = await fetch('{{ route('payments.manage') }}?' + partialParams.toString(), {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-                    });
-                    if (!res.ok) throw new Error('Network response failed');
-                    const data = await res.json();
-                    if (seq !== this.fetchSeq) return;
-                    if (this.$refs.resultsContainer) {
-                        this.$refs.resultsContainer.innerHTML = data.html;
+                },
+                toggleSort(col) {
+                    if (this.filterState.sort === col) {
+                        this.filterState.dir = this.filterState.dir === 'desc' ? 'asc' : 'desc';
+                    } else {
+                        this.filterState.sort = col;
+                        this.filterState.dir = ['worker_email', 'bank_account_number'].includes(col) ? 'asc' : 'desc';
                     }
-                    this.allPageIds = data.allPageIds || [];
-                    this.selectedIds = [];
-                    this.hasActiveFilter = !!data.hasActiveFilter;
-                    this.filteredCount = data.filteredCount ?? 0;
-                } catch (err) {
-                    window.location.href = browserUrl;
-                } finally {
-                    if (seq === this.fetchSeq) this.isFiltering = false;
-                }
-            },
-            openTeamRateModal(parentId = '') {
-                this.rateModalScope = 'parent';
-                if (parentId) {
-                    this.rateModalParentId = parentId;
-                } else if (this.filterState.parent_id) {
-                    this.rateModalParentId = this.filterState.parent_id;
-                }
-                this.rateModalEntryId = null;
-                this.rateModalLabel = '';
-                this.showRatesModal = true;
-            },
-            openSingleRateModal(entryId, email, currentRate) {
-                this.rateModalScope = 'entries';
-                this.rateModalEntryId = entryId;
-                this.rateModalLabel = email;
-                this.rateModalValue = currentRate;
-                this.showRatesModal = true;
-            },
-            toggleAll(checked) {
-                this.selectedIds = checked ? [...this.allPageIds] : [];
-            },
-            formatIdr(amount) {
-                return 'Rp ' + Math.round(Number(amount || 0)).toLocaleString('id-ID');
-            },
-            recomputeSelectionSummary() {
-                let gross = 0;
-                let hasMandiri = false;
-                const nonMandiriAccounts = new Set();
+                    this.filterState.page = 1;
+                    this.applyFilter();
+                },
+                applySortPreset(value) {
+                    if (value === 'default') {
+                        this.filterState.sort = 'default';
+                        this.filterState.dir = 'asc';
+                    } else {
+                        const [col, dir] = value.split(':');
+                        this.filterState.sort = col || 'default';
+                        this.filterState.dir = dir || 'asc';
+                    }
+                    this.filterState.page = 1;
+                    this.applyFilter();
+                },
+                currentSortPreset() {
+                    if (!this.filterState.sort || this.filterState.sort === 'default') return 'default';
+                    return `${this.filterState.sort}:${this.filterState.dir || 'asc'}`;
+                },
+                resetFilters() {
+                    this.filterState.search = '';
+                    this.filterState.account_type = 'all';
+                    this.filterState.parent_id = '';
+                    this.filterState.pay_status = 'all';
+                    this.filterState.page = 1;
+                    this.applyFilter();
+                },
+                handlePaginationClick(event) {
+                    const link = event.target.closest('a[href]');
+                    if (!link) return;
+                    event.preventDefault();
+                    try {
+                        const url = new URL(link.href);
+                        const p = parseInt(url.searchParams.get('page') || '1', 10);
+                        this.filterState.page = Number.isNaN(p) ? 1 : p;
+                        this.applyFilter();
+                    } catch (e) {}
+                },
+                async applyFilter() {
+                    if (!this.cycleId) return;
+                    const seq = ++this.fetchSeq;
+                    this.isFiltering = true;
+                    const cleanParams = this.buildFilterParams();
+                    const partialParams = this.buildFilterParams({ partial: '1' });
 
-                for (const id of this.selectedIds) {
-                    const el = document.querySelector(`[data-entry-checkbox="${id}"]`);
-                    if (!el) continue;
+                    const browserUrl = '{{ route('payments.manage') }}' + (cleanParams.toString() ? '?' + cleanParams.toString() : '');
+                    window.history.replaceState({}, '', browserUrl);
 
-                    gross += Number(el.dataset.amount || 0);
-                    const method = (el.dataset.method || 'bank').toLowerCase();
-                    const bank = (el.dataset.bank || '').toLowerCase();
-                    const account = (el.dataset.account || '').toLowerCase();
+                    try {
+                        const res = await fetch('{{ route('payments.manage') }}?' + partialParams.toString(), {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                        });
+                        if (!res.ok) throw new Error('Network response failed');
+                        const data = await res.json();
+                        if (seq !== this.fetchSeq) return;
+                        if (this.$refs.resultsContainer) {
+                            this.$refs.resultsContainer.innerHTML = data.html;
+                        }
+                        this.allPageIds = data.allPageIds || [];
+                        this.selectedIds = [];
+                        this.hasActiveFilter = !!data.hasActiveFilter;
+                        this.filteredCount = data.filteredCount ?? 0;
+                    } catch (err) {
+                        window.location.href = browserUrl;
+                    } finally {
+                        if (seq === this.fetchSeq) this.isFiltering = false;
+                    }
+                },
+                openTeamRateModal(parentId = '') {
+                    this.rateModalScope = 'parent';
+                    if (parentId) {
+                        this.rateModalParentId = parentId;
+                    } else if (this.filterState.parent_id) {
+                        this.rateModalParentId = this.filterState.parent_id;
+                    }
+                    this.rateModalEntryId = null;
+                    this.rateModalLabel = '';
+                    this.showRatesModal = true;
+                },
+                openSingleRateModal(entryId, email, currentRate) {
+                    this.rateModalScope = 'entries';
+                    this.rateModalEntryId = entryId;
+                    this.rateModalLabel = email;
+                    this.rateModalValue = currentRate;
+                    this.showRatesModal = true;
+                },
+                toggleAll(checked) {
+                    this.selectedIds = checked ? [...this.allPageIds] : [];
+                },
+                formatIdr(amount) {
+                    return 'Rp ' + Math.round(Number(amount || 0)).toLocaleString('id-ID');
+                },
+                recomputeSelectionSummary() {
+                    let gross = 0;
+                    let hasMandiri = false;
+                    const nonMandiriAccounts = new Set();
 
-                    if (method === 'airtm') {
-                        continue;
+                    for (const id of this.selectedIds) {
+                        const el = document.querySelector(`[data-entry-checkbox="${id}"]`);
+                        if (!el) continue;
+
+                        gross += Number(el.dataset.amount || 0);
+                        const method = (el.dataset.method || 'bank').toLowerCase();
+                        const bank = (el.dataset.bank || '').toLowerCase();
+                        const account = (el.dataset.account || '').toLowerCase();
+
+                        if (method === 'airtm') {
+                            continue;
+                        }
+
+                        if (bank.includes('mandiri')) {
+                            hasMandiri = true;
+                        } else if (bank !== '' || account !== '') {
+                            nonMandiriAccounts.add(`${bank}|${account}`);
+                        }
                     }
 
-                    if (bank.includes('mandiri')) {
-                        hasMandiri = true;
-                    } else if (bank !== '' || account !== '') {
-                        nonMandiriAccounts.add(`${bank}|${account}`);
+                    const nonMandiriCount = nonMandiriAccounts.size;
+                    const fee = nonMandiriCount * 2500;
+                    const net = Math.max(0, gross - fee);
+
+                    this.selectionSummary = {
+                        gross,
+                        fee,
+                        net,
+                        nonMandiriCount,
+                        hasMandiri,
+                    };
+                },
+                handleFilePicked(files) {
+                    if (files && files.length > 0) {
+                        this.selectedFileName = files[0].name;
                     }
+                },
+                handleDrop(event, inputRef) {
+                    this.dragActive = false;
+                    const files = event.dataTransfer?.files;
+                    if (files && files.length > 0 && inputRef) {
+                        inputRef.files = files;
+                        this.selectedFileName = files[0].name;
+                    }
+                },
+                submitSingleStatus(entryId, status) {
+                    const form = this.$refs.singleStatusForm;
+                    this.$refs.singleEntryId.value = entryId;
+                    this.$refs.singleEntryStatus.value = status;
+                    form.submit();
                 }
+            };
+        };
+    </script>
 
-                const nonMandiriCount = nonMandiriAccounts.size;
-                const fee = nonMandiriCount * 2500;
-                const net = Math.max(0, gross - fee);
-
-                this.selectionSummary = {
-                    gross,
-                    fee,
-                    net,
-                    nonMandiriCount,
-                    hasMandiri,
-                };
-            },
-            handleFilePicked(files) {
-                if (files && files.length > 0) {
-                    this.selectedFileName = files[0].name;
-                }
-            },
-            handleDrop(event, inputRef) {
-                this.dragActive = false;
-                const files = event.dataTransfer?.files;
-                if (files && files.length > 0 && inputRef) {
-                    inputRef.files = files;
-                    this.selectedFileName = files[0].name;
-                }
-            },
-            submitSingleStatus(entryId, status) {
-                const form = this.$refs.singleStatusForm;
-                this.$refs.singleEntryId.value = entryId;
-                this.$refs.singleEntryStatus.value = status;
-                form.submit();
-            }
-        }"
+    <div
+        x-data="paymentManager()"
         @open-import-cycle-modal.window="showImportModal = true"
         @open-financials-modal.window="showFinancialsModal = true"
         @open-rates-modal.window="openTeamRateModal()"
