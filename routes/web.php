@@ -60,6 +60,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/download', 'download')->name('download');
         });
 
+    Route::prefix('admin/boards')->name('admin.boards.')->middleware('role:superadmin,admin')
+        ->controller(\App\Http\Controllers\Admin\TaskBoardController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/snapshot', 'snapshot')->name('snapshot');
+            Route::post('/', 'storeBoard')->name('store');
+            Route::delete('/{board}', 'destroyBoard')->name('destroy');
+            Route::post('/{board}/tasks', 'storeTask')->name('tasks.store');
+            Route::get('/{board}/report', 'report')->name('report');
+            Route::patch('/tasks/{task}/move', 'moveTask')->name('tasks.move');
+            Route::patch('/tasks/{task}/description', 'updateDescription')->name('tasks.description');
+            Route::delete('/tasks/{task}', 'destroyTask')->name('tasks.destroy');
+            Route::post('/tasks/{task}/comments', 'storeComment')->name('tasks.comments.store');
+            Route::patch('/checklists/{checklist}/toggle', 'toggleChecklist')->name('checklists.toggle');
+        });
+
     Route::prefix('admin/finance')->name('admin.finance.')->middleware('role:superadmin,admin,accountant_tax')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\FinanceController::class, 'index'])->name('index');
         Route::post('/entries', [\App\Http\Controllers\Admin\FinanceController::class, 'store'])->name('store');
