@@ -85,5 +85,22 @@ class PaymentBankAccountSortTest extends TestCase
             '100200300',
             $pEmpty->user->email,
         ]);
+
+        // Dynamic filtered export: search '00300' should only export $p1 (100200300) and $p2 (200300400)
+        $exportResponse = $this->actingAs($admin)
+            ->get(route('payments.export-csv', [
+                'cycle_id' => $cycle->id,
+                'variant' => 'bank',
+                'search' => '00300',
+                'sort' => 'bank_account_number',
+                'dir' => 'asc',
+            ]))
+            ->assertOk();
+
+        $csvContent = $exportResponse->streamedContent();
+        $this->assertStringContainsString('100200300', $csvContent);
+        $this->assertStringContainsString('200300400', $csvContent);
+        $this->assertStringNotContainsString('airtm_alpha', $csvContent);
+        $this->assertStringNotContainsString($pEmpty->user->email, $csvContent);
     }
 }
