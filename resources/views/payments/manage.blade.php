@@ -32,6 +32,10 @@
             dragActive: false,
             selectedFileName: '',
             selectedIds: [],
+            selectionSummary: { gross: 0, fee: 0, net: 0, nonMandiriCount: 0, hasMandiri: false },
+            init() {
+                this.$watch('selectedIds', () => this.recomputeSelectionSummary());
+            },
             allPageIds: @json($displayRows->pluck('entry_id')->filter()->values()->all()),
             cycleId: @js($activeCycle?->id),
             filterState: {
@@ -184,7 +188,7 @@
             formatIdr(amount) {
                 return 'Rp ' + Math.round(Number(amount || 0)).toLocaleString('id-ID');
             },
-            selectedSummary() {
+            recomputeSelectionSummary() {
                 let gross = 0;
                 let hasMandiri = false;
                 const nonMandiriAccounts = new Set();
@@ -213,7 +217,7 @@
                 const fee = nonMandiriCount * 2500;
                 const net = Math.max(0, gross - fee);
 
-                return {
+                this.selectionSummary = {
                     gross,
                     fee,
                     net,
@@ -744,7 +748,6 @@
                 <!-- Bulk Action Bar -->
                 <div
                     x-show="selectedIds.length > 0"
-                    x-data="{ get summary() { return selectedSummary(); } }"
                     style="display: none;"
                     class="sticky top-3 z-30 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-4 sm:px-5 py-3.5 shadow-xl border border-slate-700/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5"
                 >
@@ -767,17 +770,17 @@
                         <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
                             <div class="inline-flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5">
                                 <span class="text-slate-400 font-medium">Total Bayar:</span>
-                                <span class="font-extrabold text-white tabular-nums" x-text="formatIdr(summary.gross)"></span>
+                                <span class="font-extrabold text-white tabular-nums" x-text="formatIdr(selectionSummary.gross)"></span>
                             </div>
 
-                            <template x-if="summary.nonMandiriCount > 0">
+                            <template x-if="selectionSummary.nonMandiriCount > 0">
                                 <div class="inline-flex items-center gap-1.5 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-1.5 text-rose-200">
-                                    <span class="font-semibold">Non-Mandiri (<span x-text="summary.nonMandiriCount"></span> rek):</span>
-                                    <span class="font-extrabold text-rose-300 tabular-nums" x-text="'- ' + formatIdr(summary.fee)"></span>
+                                    <span class="font-semibold">Non-Mandiri (<span x-text="selectionSummary.nonMandiriCount"></span> rek):</span>
+                                    <span class="font-extrabold text-rose-300 tabular-nums" x-text="'- ' + formatIdr(selectionSummary.fee)"></span>
                                 </div>
                             </template>
 
-                            <template x-if="summary.nonMandiriCount === 0 && summary.hasMandiri">
+                            <template x-if="selectionSummary.nonMandiriCount === 0 && selectionSummary.hasMandiri">
                                 <div class="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-2.5 py-1.5 text-emerald-300 font-semibold">
                                     Mandiri (Bebas Biaya Admin)
                                 </div>
@@ -785,7 +788,7 @@
 
                             <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 rounded-xl px-3 py-1.5">
                                 <span class="text-emerald-200 font-semibold">Net Transfer:</span>
-                                <span class="font-extrabold text-emerald-300 tabular-nums text-sm" x-text="formatIdr(summary.net)"></span>
+                                <span class="font-extrabold text-emerald-300 tabular-nums text-sm" x-text="formatIdr(selectionSummary.net)"></span>
                             </div>
                         </div>
                     </div>
