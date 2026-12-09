@@ -59,7 +59,7 @@ class LandingMediaService
 
     public function deleteFile(?string $path): void
     {
-        if (! $path) {
+        if (! $path || str_starts_with($path, 'public/')) {
             return;
         }
 

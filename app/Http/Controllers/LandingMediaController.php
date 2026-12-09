@@ -22,6 +22,17 @@ class LandingMediaController extends Controller
         $path = $kind === 'thumbnail' ? $item->thumbnail_path : $item->file_path;
         abort_unless($path, 404);
 
+        if (str_starts_with($path, 'public/')) {
+            $fullPath = public_path(substr($path, 7));
+            abort_unless(is_file($fullPath), 404);
+            $mime = mime_content_type($fullPath) ?: 'image/png';
+
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'public, max-age=86400',
+            ]);
+        }
+
         $disk = Storage::disk($service->disk());
         abort_unless($disk->exists($path), 404);
 

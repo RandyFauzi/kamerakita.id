@@ -142,8 +142,42 @@
     </div>
 </section>
 
+<script src="{{ asset('js/anime.min.js') }}"></script>
 <script>
 (function () {
+    const animateEl = (targets, props) => {
+        if (window.anime && typeof window.anime.animate === 'function') {
+            return window.anime.animate(targets, props);
+        }
+        return null;
+    };
+
+    // Smooth staggered reveal on scroll via Anime.js
+    const section = document.getElementById('showcase');
+    if (section && 'IntersectionObserver' in window) {
+        const revealTargets = section.querySelectorAll('.kk-showcase-copy, .kk-photo-carousel, .kk-video-card');
+        revealTargets.forEach((el) => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(26px)';
+        });
+
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                io.disconnect();
+                animateEl(revealTargets, {
+                    opacity: [0, 1],
+                    translateY: [26, 0],
+                    duration: 750,
+                    delay: window.anime?.stagger ? window.anime.stagger(110) : 0,
+                    ease: 'outExpo'
+                });
+            });
+        }, { threshold: 0.15 });
+
+        io.observe(section);
+    }
+
     const carousel = document.getElementById('kk-photo-carousel');
     if (carousel) {
         const slides = Array.from(carousel.querySelectorAll('[data-slide-index]'));
@@ -152,8 +186,21 @@
         let timer = null;
 
         const show = (idx) => {
-            active = (idx + slides.length) % slides.length;
-            slides.forEach((s, i) => s.classList.toggle('is-active', i === active));
+            const nextIdx = (idx + slides.length) % slides.length;
+            if (nextIdx === active && slides[active]?.classList.contains('is-active')) return;
+            active = nextIdx;
+            slides.forEach((s, i) => {
+                const isCurrent = i === active;
+                s.classList.toggle('is-active', isCurrent);
+                if (isCurrent) {
+                    animateEl(s, {
+                        opacity: [0.3, 1],
+                        scale: [1.04, 1],
+                        duration: 600,
+                        ease: 'outCubic'
+                    });
+                }
+            });
             dots.forEach((d, i) => d.classList.toggle('is-active', i === active));
         };
 
@@ -175,6 +222,7 @@
     }
 
     const modal = document.getElementById('kk-video-modal');
+    const modalDialog = modal?.querySelector('.kk-video-modal__dialog');
     const modalBody = document.getElementById('kk-video-modal-body');
     const modalTitle = document.getElementById('kk-video-modal-title');
     const modalAuthor = document.getElementById('kk-video-modal-author');
@@ -202,6 +250,14 @@
 
             modal.hidden = false;
             document.body.style.overflow = 'hidden';
+            if (modalDialog) {
+                animateEl(modalDialog, {
+                    opacity: [0, 1],
+                    scale: [0.94, 1],
+                    duration: 320,
+                    ease: 'outCubic'
+                });
+            }
         });
     });
 

@@ -58,7 +58,7 @@ class LandingBrandingTest extends TestCase
             ])
             ->assertRedirect();
 
-        $photoItem = LandingMediaItem::photos()->firstOrFail();
+        $photoItem = LandingMediaItem::where('title', 'Rekam di Rumah')->firstOrFail();
         Storage::disk('local')->assertExists($photoItem->file_path);
 
         // Add YouTube video highlight
@@ -73,7 +73,7 @@ class LandingBrandingTest extends TestCase
             ])
             ->assertRedirect();
 
-        $videoItem = LandingMediaItem::videos()->firstOrFail();
+        $videoItem = LandingMediaItem::where('title', 'Video Highlight Kontributor')->firstOrFail();
         $this->assertTrue($videoItem->is_featured);
         $this->assertSame('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0', $videoItem->youtubeEmbedUrl());
 

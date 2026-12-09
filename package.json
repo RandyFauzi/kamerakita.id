@@ -19,6 +19,7 @@
         "vite": "^8.0.0"
     },
     "dependencies": {
+        "animejs": "^5.0.1",
         "trix": "^2.1.19"
     }
 }
