@@ -2,10 +2,12 @@
     $showcase = app(\App\Services\LandingMediaService::class)->getPublicShowcaseData();
     $setting = $showcase['setting'];
     $photos = $showcase['photos'];
-    $videos = $showcase['videos'];
+    $spotlightPhoto = $showcase['spotlightPhoto'];
+    $video = $showcase['video'];
+    $rightCardCount = ($video ? 1 : 0) + ($spotlightPhoto ? 1 : 0);
 @endphp
 
-@if($setting->is_enabled && ($photos->isNotEmpty() || $videos->isNotEmpty()))
+@if($setting->is_enabled && ($photos->isNotEmpty() || $video || $spotlightPhoto))
 <section class="kk-showcase-section" id="showcase">
     <div class="kk-showcase-shell">
         <div class="kk-showcase-grid">
@@ -68,10 +70,10 @@
                 @endif
             </div>
 
-            <!-- Right Column: Highlighted Videos (Pinterest Editorial Tall Cards) -->
-            @if($videos->isNotEmpty())
-                <div class="kk-showcase-videos {{ $videos->count() === 1 ? 'is-single' : '' }}">
-                    @foreach($videos->take(4) as $vIdx => $video)
+            <!-- Right Column: 1 Highlighted Video + 1 Static Spotlight Photo -->
+            @if($rightCardCount > 0)
+                <div class="kk-showcase-videos {{ $rightCardCount === 1 ? 'is-single' : '' }}">
+                    @if($video)
                         @php
                             $embedUrl = $video->youtubeEmbedUrl();
                             $posterUrl = $video->thumbnail_path
@@ -82,7 +84,7 @@
                                 : $video->external_url;
                         @endphp
                         <article
-                            class="kk-video-card {{ ($video->is_featured || $vIdx === 0) ? 'is-featured' : '' }}"
+                            class="kk-video-card is-featured"
                             data-video-trigger
                             data-video-title="{{ $video->title ?: 'Video Highlight KameraKita' }}"
                             data-video-author="{{ $video->author_name ?: '' }}"
@@ -99,11 +101,7 @@
 
                             <div class="kk-video-overlay">
                                 <div class="kk-video-top">
-                                    @if($video->is_featured || $vIdx === 0)
-                                        <span class="kk-video-badge">VIDEO HIGHLIGHT</span>
-                                    @else
-                                        <span class="kk-video-badge is-subtle">VIDEO</span>
-                                    @endif
+                                    <span class="kk-video-badge">VIDEO HIGHLIGHT</span>
                                 </div>
 
                                 <button type="button" class="kk-video-play" aria-label="Putar {{ $video->title ?: 'video' }}">
@@ -120,7 +118,30 @@
                                 </div>
                             </div>
                         </article>
-                    @endforeach
+                    @endif
+
+                    @if($spotlightPhoto)
+                        <article class="kk-video-card kk-spotlight-photo" data-photo-zoom data-photo-src="{{ route('landing-media.show', [$spotlightPhoto, 'file']) }}" data-photo-title="{{ $spotlightPhoto->title ?: 'Dokumentasi KameraKita' }}" data-photo-caption="{{ $spotlightPhoto->caption ?: '' }}">
+                            <img src="{{ route('landing-media.show', [$spotlightPhoto, 'file']) }}" alt="{{ $spotlightPhoto->title ?: 'Dokumentasi KameraKita' }}" class="kk-video-poster" loading="lazy">
+                            <div class="kk-video-overlay">
+                                <div class="kk-video-top">
+                                    <span class="kk-video-badge is-subtle">DOKUMENTASI</span>
+                                </div>
+                                <span></span>
+                                <div class="kk-video-meta">
+                                    @if($spotlightPhoto->author_name)
+                                        <span class="kk-video-author">{{ $spotlightPhoto->author_name }}</span>
+                                    @endif
+                                    @if($spotlightPhoto->title)
+                                        <h3 class="kk-video-title">{{ $spotlightPhoto->title }}</h3>
+                                    @endif
+                                    @if($spotlightPhoto->caption)
+                                        <p style="margin:2px 0 0;font-size:12px;color:#cbd5e1;line-height:1.45;">{{ $spotlightPhoto->caption }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </article>
+                    @endif
                 </div>
             @endif
         </div>
@@ -249,6 +270,26 @@
             } else {
                 modalBody.innerHTML = `<video src="${src}" controls autoplay playsinline></video>`;
             }
+
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            if (modalDialog) {
+                animateEl(modalDialog, {
+                    opacity: [0, 1],
+                    scale: [0.94, 1],
+                    duration: 320,
+                    ease: 'outCubic'
+                });
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-photo-zoom]').forEach((card) => {
+        card.addEventListener('click', () => {
+            if (!modal || !modalBody) return;
+            modalTitle.textContent = card.dataset.photoTitle || 'Dokumentasi KameraKita';
+            modalAuthor.textContent = card.dataset.photoCaption || '';
+            modalBody.innerHTML = `<img src="${card.dataset.photoSrc}" alt="${card.dataset.photoTitle || ''}" style="width:100%;height:100%;object-fit:contain;background:#020617;">`;
 
             modal.hidden = false;
             document.body.style.overflow = 'hidden';

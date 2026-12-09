@@ -91,8 +91,8 @@ class LandingBrandingController extends Controller
             }
         }
 
-        if ($request->boolean('is_featured') && $type === LandingMediaItem::TYPE_VIDEO) {
-            LandingMediaItem::query()->videos()->update(['is_featured' => false]);
+        if ($request->boolean('is_featured')) {
+            LandingMediaItem::query()->where('media_type', $type)->update(['is_featured' => false]);
         }
 
         LandingMediaItem::create([

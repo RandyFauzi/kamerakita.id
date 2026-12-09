@@ -69,7 +69,7 @@ class LandingMediaService
     }
 
     /**
-     * @return array{setting: LandingShowcaseSetting, photos: \Illuminate\Support\Collection, videos: \Illuminate\Support\Collection}
+     * @return array{setting: LandingShowcaseSetting, photos: \Illuminate\Support\Collection, spotlightPhoto: ?LandingMediaItem, video: ?LandingMediaItem, videos: \Illuminate\Support\Collection}
      */
     public function getPublicShowcaseData(): array
     {
@@ -77,6 +77,8 @@ class LandingMediaService
             return [
                 'setting' => new LandingShowcaseSetting(['is_enabled' => false]),
                 'photos' => collect(),
+                'spotlightPhoto' => null,
+                'video' => null,
                 'videos' => collect(),
             ];
         }
@@ -86,6 +88,8 @@ class LandingMediaService
             return [
                 'setting' => $setting,
                 'photos' => collect(),
+                'spotlightPhoto' => null,
+                'video' => null,
                 'videos' => collect(),
             ];
         }
@@ -95,10 +99,20 @@ class LandingMediaService
             ->ordered()
             ->get();
 
+        $allPhotos = $items->where('media_type', LandingMediaItem::TYPE_PHOTO)->values();
+        $spotlightPhoto = $allPhotos->firstWhere('is_featured', true);
+        $carouselPhotos = $spotlightPhoto
+            ? $allPhotos->where('id', '!=', $spotlightPhoto->id)->values()
+            : $allPhotos;
+
+        $videos = $items->where('media_type', LandingMediaItem::TYPE_VIDEO)->values();
+
         return [
             'setting' => $setting,
-            'photos' => $items->where('media_type', LandingMediaItem::TYPE_PHOTO)->values(),
-            'videos' => $items->where('media_type', LandingMediaItem::TYPE_VIDEO)->values(),
+            'photos' => $carouselPhotos,
+            'spotlightPhoto' => $spotlightPhoto,
+            'video' => $videos->first(),
+            'videos' => $videos->take(1),
         ];
     }
 

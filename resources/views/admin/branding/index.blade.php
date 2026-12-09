@@ -219,9 +219,17 @@
                     <input type="text" name="caption" maxlength="500" placeholder="Keterangan singkat di bawah foto..." class="w-full rounded-xl border-slate-200 text-sm">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Urutan Tampil</label>
-                    <input type="number" name="sort_order" value="0" class="w-full rounded-xl border-slate-200 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Urutan Tampil</label>
+                        <input type="number" name="sort_order" value="0" class="w-full rounded-xl border-slate-200 text-sm">
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_featured" value="1" class="rounded border-slate-300 text-blue-600">
+                            <span class="text-xs font-bold text-slate-700">Foto Statis (Kanan, Non-Carousel)</span>
+                        </label>
+                    </div>
                 </div>
 
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-bold text-white shadow-sm transition-colors">
@@ -237,6 +245,11 @@
                             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $photo->is_active ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white' }}">
                                 {{ $photo->is_active ? 'Aktif' : 'Tersembunyi' }}
                             </span>
+                            @if($photo->is_featured)
+                                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">
+                                    FOTO STATIS (KANAN)
+                                </span>
+                            @endif
                         </div>
                         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                             <div>
