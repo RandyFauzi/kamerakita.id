@@ -252,6 +252,12 @@ class LandingMediaService
             return null;
         }
 
+        if (in_array($mime, ['image/jpeg', 'image/jpg'], true) && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($sourcePath);
+            $orientation = (int) ($exif['Orientation'] ?? 1);
+            $source = $this->applyExifOrientation($source, $orientation);
+        }
+
         $width = imagesx($source);
         $height = imagesy($source);
 
@@ -294,5 +300,19 @@ class LandingMediaService
         }
 
         return [$binary, $ext];
+    }
+
+    private function applyExifOrientation(\GdImage $image, int $orientation): \GdImage
+    {
+        return match ($orientation) {
+            2 => (function ($img) { imageflip($img, IMG_FLIP_HORIZONTAL); return $img; })($image),
+            3 => imagerotate($image, 180, 0) ?: $image,
+            4 => (function ($img) { imageflip($img, IMG_FLIP_VERTICAL); return $img; })($image),
+            5 => (function ($img) { $r = imagerotate($img, -90, 0) ?: $img; imageflip($r, IMG_FLIP_HORIZONTAL); return $r; })($image),
+            6 => imagerotate($image, -90, 0) ?: $image,
+            7 => (function ($img) { $r = imagerotate($img, 90, 0) ?: $img; imageflip($r, IMG_FLIP_HORIZONTAL); return $r; })($image),
+            8 => imagerotate($image, 90, 0) ?: $image,
+            default => $image,
+        };
     }
 }

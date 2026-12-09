@@ -75,6 +75,17 @@ class AnnouncementImageService
             return null;
         }
 
+        if (in_array($mime, ['image/jpeg', 'image/jpg'], true) && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($sourcePath);
+            $orientation = (int) ($exif['Orientation'] ?? 1);
+            $source = match ($orientation) {
+                3 => imagerotate($source, 180, 0) ?: $source,
+                6 => imagerotate($source, -90, 0) ?: $source,
+                8 => imagerotate($source, 90, 0) ?: $source,
+                default => $source,
+            };
+        }
+
         $width = imagesx($source);
         $height = imagesy($source);
 
