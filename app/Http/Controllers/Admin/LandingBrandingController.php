@@ -48,6 +48,59 @@ class LandingBrandingController extends Controller
         return back()->with('success', 'Pengaturan section Branding Landing berhasil disimpan.');
     }
 
+    public function uploadProcess(Request $request, LandingMediaService $service): \Illuminate\Http\Response
+    {
+        if ($request->hasHeader('Upload-Length')) {
+            $uploadId = $service->initTempUpload();
+
+            return response($uploadId, 200, ['Content-Type' => 'text/plain']);
+        }
+
+        $file = $request->file('filepond')
+            ?? $request->file('video_file')
+            ?? $request->file('photo_file')
+            ?? $request->file('thumbnail_file');
+
+        if (is_array($file)) {
+            $file = $file[0] ?? null;
+        }
+
+        if (! $file || ! $file->isValid()) {
+            return response('File upload tidak valid.', 400);
+        }
+
+        $uploadId = $service->storeDirectTemp($file);
+
+        return response($uploadId, 200, ['Content-Type' => 'text/plain']);
+    }
+
+    public function uploadPatch(Request $request, LandingMediaService $service): \Illuminate\Http\Response
+    {
+        $uploadId = (string) $request->query('patch', '');
+        $offset = (int) $request->header('Upload-Offset', 0);
+        $totalLength = (int) $request->header('Upload-Length', 0);
+        $originalName = (string) $request->header('Upload-Name', 'video.mp4');
+        $rawBytes = $request->getContent();
+
+        if ($uploadId === '' || $rawBytes === '') {
+            return response('Chunk data tidak valid.', 400);
+        }
+
+        $service->appendTempChunk($uploadId, $offset, $totalLength, $originalName, $rawBytes);
+
+        return response('', 204);
+    }
+
+    public function uploadRevert(Request $request, LandingMediaService $service): \Illuminate\Http\Response
+    {
+        $uploadId = trim($request->getContent());
+        if ($uploadId !== '') {
+            $service->revertTemp($uploadId);
+        }
+
+        return response('', 200);
+    }
+
     public function storeMedia(Request $request, LandingMediaService $service): RedirectResponse|JsonResponse
     {
         $type = $request->input('media_type');
@@ -60,10 +113,13 @@ class LandingBrandingController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:-100', 'max:1000'],
             'is_featured' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
+            'uploaded_photo_id' => ['nullable', 'string', 'max:120'],
+            'uploaded_video_id' => ['nullable', 'string', 'max:120'],
+            'uploaded_thumbnail_id' => ['nullable', 'string', 'max:120'],
         ];
 
         if ($type === LandingMediaItem::TYPE_PHOTO) {
-            $rules['photo_file'] = ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'];
+            $rules['photo_file'] = ['required_without:uploaded_photo_id', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'];
         } else {
             $rules['video_file'] = ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:51200'];
             $rules['external_url'] = ['nullable', 'url', 'max:500'];
@@ -72,7 +128,12 @@ class LandingBrandingController extends Controller
 
         $data = $request->validate($rules);
 
-        if ($type === LandingMediaItem::TYPE_VIDEO && ! $request->hasFile('video_file') && empty($data['external_url'])) {
+        if (
+            $type === LandingMediaItem::TYPE_VIDEO
+            && ! $request->hasFile('video_file')
+            && empty($data['uploaded_video_id'])
+            && empty($data['external_url'])
+        ) {
             return back()
                 ->withErrors(['video_file' => 'Upload file video (MP4/WebM) atau masukkan link video (YouTube/MP4).'])
                 ->withInput();
@@ -82,12 +143,19 @@ class LandingBrandingController extends Controller
         $thumbnailPath = null;
 
         if ($type === LandingMediaItem::TYPE_PHOTO) {
-            $filePath = $service->storeOptimizedImage($request->file('photo_file'));
+            $filePath = ! empty($data['uploaded_photo_id'])
+                ? $service->consumeTempImage($data['uploaded_photo_id'])
+                : $service->storeOptimizedImage($request->file('photo_file'));
         } else {
-            if ($request->hasFile('video_file')) {
+            if (! empty($data['uploaded_video_id'])) {
+                $filePath = $service->consumeTempVideo($data['uploaded_video_id']);
+            } elseif ($request->hasFile('video_file')) {
                 $filePath = $service->storeVideo($request->file('video_file'));
             }
-            if ($request->hasFile('thumbnail_file')) {
+
+            if (! empty($data['uploaded_thumbnail_id'])) {
+                $thumbnailPath = $service->consumeTempImage($data['uploaded_thumbnail_id'], 1000);
+            } elseif ($request->hasFile('thumbnail_file')) {
                 $thumbnailPath = $service->storeOptimizedImage($request->file('thumbnail_file'), 1000);
             }
         }

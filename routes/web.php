@@ -301,6 +301,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin/branding')->name('admin.branding.')->middleware('role:superadmin,admin')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'index'])->name('index');
         Route::put('/settings', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/upload/process', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'uploadProcess'])->name('upload.process');
+        Route::patch('/upload/process', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'uploadPatch'])->name('upload.patch');
+        Route::delete('/upload/revert', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'uploadRevert'])->name('upload.revert');
         Route::post('/media', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'storeMedia'])->name('media.store');
         Route::put('/media/{item}', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'updateMedia'])->name('media.update');
         Route::post('/media/{item}/toggle', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'toggleMedia'])->name('media.toggle');

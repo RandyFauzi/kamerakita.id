@@ -105,8 +105,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Upload File Video <span class="font-normal text-slate-400">(MP4/WebM/MOV, maks 50MB)</span></label>
-                    <input type="file" name="video_file" accept="video/mp4,video/webm,video/quicktime" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Upload File Video <span class="font-normal text-slate-400">(MP4/WebM/MOV, maks 50MB • Chunked Upload)</span></label>
+                    <input type="file" class="kk-filepond-video" data-target-hidden="uploaded_video_id" accept="video/mp4,video/webm,video/quicktime">
+                    <input type="hidden" name="uploaded_video_id" x-model="uploadedVideoId">
                 </div>
 
                 <div>
@@ -116,7 +117,8 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Poster / Thumbnail Video <span class="font-normal text-slate-400">(opsional, di-optimize otomatis)</span></label>
-                    <input type="file" name="thumbnail_file" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                    <input type="file" class="kk-filepond-image" data-target-hidden="uploaded_thumbnail_id" accept="image/*">
+                    <input type="hidden" name="uploaded_thumbnail_id" x-model="uploadedThumbnailId">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -237,7 +239,8 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Upload Foto <span class="text-rose-500">*</span> <span class="font-normal text-slate-400">(otomatis di-optimize WebP)</span></label>
-                    <input type="file" name="photo_file" accept="image/*" required class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <input type="file" class="kk-filepond-image" data-target-hidden="uploaded_photo_id" accept="image/*">
+                    <input type="hidden" name="uploaded_photo_id" x-model="uploadedPhotoId">
                 </div>
 
                 <div>
@@ -390,49 +393,139 @@
     </div>
 
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!window.FilePond) return;
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const serverConfig = {
+                process: {
+                    url: '{{ route("admin.branding.upload.process") }}',
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf }
+                },
+                patch: {
+                    url: '{{ route("admin.branding.upload.process") }}?patch=',
+                    method: 'PATCH',
+                    headers: { 'X-CSRF-TOKEN': csrf }
+                },
+                revert: {
+                    url: '{{ route("admin.branding.upload.revert") }}',
+                    method: 'DELETE',
+                    headers: { 'X-CSRF-TOKEN': csrf }
+                }
+            };
+
+            const attachPond = (el, options) => {
+                const form = el.closest('form');
+                const hiddenName = el.dataset.targetHidden;
+                const pond = window.FilePond.create(el, {
+                    credits: false,
+                    server: serverConfig,
+                    chunkUploads: true,
+                    chunkSize: 2000000, // 2MB per chunk (anti-timeout & anti-413 di Hostinger/Cloudflare)
+                    chunkForce: false,
+                    chunkRetryDelays: [500, 1500, 3000],
+                    maxParallelUploads: 2,
+                    ...options,
+                    onaddfilestart: () => {
+                        form?.dispatchEvent(new CustomEvent('pond-busy', { detail: true }));
+                    },
+                    onprocessfile: (error, file) => {
+                        form?.dispatchEvent(new CustomEvent('pond-busy', { detail: false }));
+                        if (!error && hiddenName) {
+                            const hiddenInput = form.querySelector(`input[name="${hiddenName}"]`);
+                            if (hiddenInput) {
+                                hiddenInput.value = file.serverId || '';
+                                hiddenInput.dispatchEvent(new Event('input'));
+                            }
+                        }
+                    },
+                    onremovefile: () => {
+                        form?.dispatchEvent(new CustomEvent('pond-busy', { detail: false }));
+                        if (hiddenName) {
+                            const hiddenInput = form.querySelector(`input[name="${hiddenName}"]`);
+                            if (hiddenInput) {
+                                hiddenInput.value = '';
+                                hiddenInput.dispatchEvent(new Event('input'));
+                            }
+                        }
+                    },
+                    onprocessfileabort: () => {
+                        form?.dispatchEvent(new CustomEvent('pond-busy', { detail: false }));
+                    }
+                });
+                return pond;
+            };
+
+            document.querySelectorAll('.kk-filepond-video').forEach((el) => {
+                attachPond(el, {
+                    maxFileSize: '50MB',
+                    acceptedFileTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
+                    labelIdle: 'Tarik file video ke sini atau <span class="filepond--label-action">Pilih Video</span> (Maks 50MB)',
+                    labelFileProcessing: 'Mengunggah chunk video...',
+                    labelFileProcessingComplete: 'Video siap disimpan ✓',
+                    labelTapToCancel: 'Klik untuk batal',
+                    labelTapToRetry: 'Klik untuk coba lagi',
+                });
+            });
+
+            document.querySelectorAll('.kk-filepond-image').forEach((el) => {
+                attachPond(el, {
+                    maxFileSize: '8MB',
+                    acceptedFileTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+                    labelIdle: 'Tarik foto ke sini atau <span class="filepond--label-action">Pilih Foto</span>',
+                    labelFileProcessing: 'Mengunggah foto...',
+                    labelFileProcessingComplete: 'Foto siap disimpan ✓',
+                });
+            });
+        });
+
         window.mediaUploader = function (targetHash) {
             return {
                 uploading: false,
+                pondBusy: false,
+                uploadedVideoId: '',
+                uploadedThumbnailId: '',
+                uploadedPhotoId: '',
                 progress: 0,
                 loadedBytes: 0,
                 totalBytes: 0,
                 statusMessage: '',
                 errorMessage: false,
                 successMessage: false,
+                init() {
+                    this.$el.addEventListener('pond-busy', (e) => {
+                        this.pondBusy = !!e.detail;
+                        if (this.pondBusy) {
+                            this.errorMessage = false;
+                            this.statusMessage = 'Sedang mengunggah file (chunked)... Tunggu hingga centang hijau sebelum klik Simpan.';
+                        } else if (!this.uploading && !this.successMessage && !this.errorMessage) {
+                            this.statusMessage = '';
+                        }
+                    });
+                },
                 formatMb(bytes) {
                     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
                 },
                 submit(form) {
                     if (this.uploading || this.successMessage) return;
+                    if (this.pondBusy) {
+                        this.errorMessage = true;
+                        this.statusMessage = 'Tunggu proses upload file di atas selesai (centang hijau) terlebih dahulu.';
+                        return;
+                    }
 
                     this.uploading = true;
-                    this.progress = 0;
-                    this.loadedBytes = 0;
-                    this.totalBytes = 0;
+                    this.progress = 50;
                     this.errorMessage = false;
                     this.successMessage = false;
-                    this.statusMessage = 'Menyiapkan upload...';
+                    this.statusMessage = 'Menyimpan data ke server...';
 
                     const formData = new FormData(form);
                     const xhr = new XMLHttpRequest();
                     xhr.open('POST', form.action, true);
                     xhr.setRequestHeader('Accept', 'application/json');
                     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-
-                    xhr.upload.addEventListener('progress', (e) => {
-                        if (!e.lengthComputable) return;
-                        this.loadedBytes = e.loaded;
-                        this.totalBytes = e.total;
-                        this.progress = Math.min(99, Math.round((e.loaded / e.total) * 100));
-                        this.statusMessage = this.progress >= 99
-                            ? 'Mengirim selesai, memproses di server...'
-                            : 'Mengunggah file ke server...';
-                    });
-
-                    xhr.upload.addEventListener('load', () => {
-                        this.progress = 100;
-                        this.statusMessage = 'Memproses & menyimpan ke database...';
-                    });
 
                     xhr.addEventListener('load', () => {
                         this.uploading = false;
@@ -449,16 +542,11 @@
                             setTimeout(() => {
                                 window.location.hash = targetHash;
                                 window.location.reload();
-                            }, 600);
+                            }, 500);
                             return;
                         }
 
                         this.errorMessage = true;
-                        if (xhr.status === 413) {
-                            this.statusMessage = 'Gagal: Ukuran file melebihi batas upload server (413). Kompres video atau gunakan link YouTube.';
-                            return;
-                        }
-
                         try {
                             const res = JSON.parse(xhr.responseText);
                             if (res.errors) {
@@ -478,7 +566,7 @@
                     xhr.addEventListener('error', () => {
                         this.uploading = false;
                         this.errorMessage = true;
-                        this.statusMessage = 'Koneksi terputus saat mengunggah. Periksa jaringan Anda lalu coba lagi.';
+                        this.statusMessage = 'Koneksi terputus saat menyimpan. Silakan coba lagi.';
                     });
 
                     xhr.send(formData);

@@ -160,4 +160,59 @@ class LandingBrandingTest extends TestCase
             ->assertCreated()
             ->assertJson(['status' => 'ok']);
     }
+
+    public function test_filepond_chunked_video_upload_and_store_flow(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'has_completed_onboarding' => true,
+        ]);
+
+        // 1. Init chunked upload
+        $chunkA = 'CHUNK_PART_ONE_';
+        $chunkB = 'CHUNK_PART_TWO_END';
+        $totalLen = strlen($chunkA) + strlen($chunkB);
+
+        $initRes = $this->actingAs($admin)
+            ->withHeaders(['Upload-Length' => (string) $totalLen])
+            ->post(route('admin.branding.upload.process'));
+        $initRes->assertOk();
+        $uploadId = trim($initRes->getContent());
+        $this->assertStringStartsWith('fp_', $uploadId);
+
+        // 2. Send chunk 1 & chunk 2 via PATCH
+        $this->actingAs($admin)
+            ->call('PATCH', route('admin.branding.upload.patch', ['patch' => $uploadId]), [], [], [], [
+                'HTTP_UPLOAD_OFFSET' => '0',
+                'HTTP_UPLOAD_LENGTH' => (string) $totalLen,
+                'HTTP_UPLOAD_NAME' => 'testimony.mp4',
+            ], $chunkA)
+            ->assertStatus(204);
+
+        $this->actingAs($admin)
+            ->call('PATCH', route('admin.branding.upload.patch', ['patch' => $uploadId]), [], [], [], [
+                'HTTP_UPLOAD_OFFSET' => (string) strlen($chunkA),
+                'HTTP_UPLOAD_LENGTH' => (string) $totalLen,
+                'HTTP_UPLOAD_NAME' => 'testimony.mp4',
+            ], $chunkB)
+            ->assertStatus(204);
+
+        // 3. Submit storeMedia with uploaded_video_id
+        $this->actingAs($admin)
+            ->postJson(route('admin.branding.media.store'), [
+                'media_type' => 'video',
+                'title' => 'Chunked Video',
+                'author_name' => 'Farid',
+                'uploaded_video_id' => $uploadId,
+                'is_featured' => '1',
+            ])
+            ->assertCreated()
+            ->assertJson(['status' => 'ok']);
+
+        $video = LandingMediaItem::where('title', 'Chunked Video')->firstOrFail();
+        $this->assertNotNull($video->file_path);
+        Storage::disk('local')->assertExists($video->file_path);
+    }
 }

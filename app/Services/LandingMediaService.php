@@ -68,6 +68,120 @@ class LandingMediaService
         }
     }
 
+    public function initTempUpload(): string
+    {
+        $uploadId = 'fp_'.Str::uuid()->toString();
+        Storage::disk(self::DISK)->makeDirectory('landing-media/tmp/'.$uploadId);
+
+        return $uploadId;
+    }
+
+    public function storeDirectTemp(UploadedFile $file): string
+    {
+        $uploadId = $this->initTempUpload();
+        $safeName = $this->sanitizeFilename($file->getClientOriginalName() ?: 'upload.bin');
+        $file->storeAs('landing-media/tmp/'.$uploadId, $safeName, self::DISK);
+
+        return $uploadId;
+    }
+
+    public function appendTempChunk(string $uploadId, int $offset, int $totalLength, string $originalName, string $rawBytes): void
+    {
+        $uploadId = $this->sanitizeUploadId($uploadId);
+        $dir = Storage::disk(self::DISK)->path('landing-media/tmp/'.$uploadId);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $partPath = $dir.'/part.bin';
+        $handle = fopen($partPath, file_exists($partPath) ? 'c+b' : 'w+b');
+        if (! $handle) {
+            throw new RuntimeException('Gagal membuka file chunk sementara.');
+        }
+
+        try {
+            fseek($handle, $offset);
+            fwrite($handle, $rawBytes);
+        } finally {
+            fclose($handle);
+        }
+
+        if ($totalLength > 0 && ($offset + strlen($rawBytes)) >= $totalLength) {
+            $safeName = $this->sanitizeFilename($originalName ?: 'upload.bin');
+            rename($partPath, $dir.'/'.$safeName);
+        }
+    }
+
+    public function consumeTempImage(string $uploadId, int $maxWidth = 1400): string
+    {
+        $tempFile = $this->findTempFile($uploadId);
+        $mime = mime_content_type($tempFile) ?: 'image/jpeg';
+        $uploaded = new UploadedFile($tempFile, basename($tempFile), $mime, null, true);
+
+        try {
+            return $this->storeOptimizedImage($uploaded, $maxWidth);
+        } finally {
+            $this->revertTemp($uploadId);
+        }
+    }
+
+    public function consumeTempVideo(string $uploadId): string
+    {
+        $tempFile = $this->findTempFile($uploadId);
+        $ext = strtolower(pathinfo($tempFile, PATHINFO_EXTENSION) ?: 'mp4');
+        $destRel = self::VIDEO_FOLDER.'/'.Str::uuid().'.'.$ext;
+        $destAbs = Storage::disk(self::DISK)->path($destRel);
+
+        $destDir = dirname($destAbs);
+        if (! is_dir($destDir)) {
+            mkdir($destDir, 0755, true);
+        }
+
+        if (! rename($tempFile, $destAbs)) {
+            copy($tempFile, $destAbs);
+        }
+
+        $this->revertTemp($uploadId);
+
+        return $destRel;
+    }
+
+    public function revertTemp(string $uploadId): void
+    {
+        $uploadId = $this->sanitizeUploadId($uploadId);
+        Storage::disk(self::DISK)->deleteDirectory('landing-media/tmp/'.$uploadId);
+    }
+
+    private function findTempFile(string $uploadId): string
+    {
+        $uploadId = $this->sanitizeUploadId($uploadId);
+        $files = Storage::disk(self::DISK)->files('landing-media/tmp/'.$uploadId);
+        $files = array_values(array_filter($files, fn ($f) => basename($f) !== 'part.bin'));
+
+        if (empty($files)) {
+            throw new RuntimeException('File upload sementara tidak ditemukan atau belum selesai diunggah.');
+        }
+
+        return Storage::disk(self::DISK)->path($files[0]);
+    }
+
+    private function sanitizeUploadId(string $uploadId): string
+    {
+        $clean = preg_replace('/[^A-Za-z0-9_-]/', '', trim($uploadId));
+        if (! $clean) {
+            throw new RuntimeException('Upload ID tidak valid.');
+        }
+
+        return $clean;
+    }
+
+    private function sanitizeFilename(string $name): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($name));
+
+        return $base !== '' ? $base : 'upload.bin';
+    }
+
     /**
      * @return array{setting: LandingShowcaseSetting, photos: \Illuminate\Support\Collection, spotlightPhoto: ?LandingMediaItem, video: ?LandingMediaItem, videos: \Illuminate\Support\Collection}
      */
