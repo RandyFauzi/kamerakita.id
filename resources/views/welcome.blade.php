@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -222,6 +222,9 @@
               </article>
           </div>
         </section>
+
+        <!-- Dynamic Showcase: Photo Carousel & Video Highlight -->
+        <x-landing-showcase />
 
         <!-- FAQ -->
         <section class="faq section" id="faq">

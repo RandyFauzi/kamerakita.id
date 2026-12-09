@@ -34,6 +34,10 @@ Route::get('/portofolio', [\App\Http\Controllers\PortfolioController::class, 'in
 Route::post('/portofolio/contact', [\App\Http\Controllers\PortfolioController::class, 'inquiry'])
     ->middleware('throttle:10,1')->name('portfolio.inquiry');
 
+Route::get('/landing-media/{item}/{kind?}', [\App\Http\Controllers\LandingMediaController::class, 'show'])
+    ->whereIn('kind', ['file', 'thumbnail'])
+    ->name('landing-media.show');
+
 Route::get('/onboarding/success', function () {
     return view('onboarding.success');
 })->name('onboarding.success');
@@ -291,6 +295,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{announcement}', [\App\Http\Controllers\Admin\AnnouncementController::class, 'update'])->name('update');
         Route::post('/{announcement}/toggle', [\App\Http\Controllers\Admin\AnnouncementController::class, 'toggleActive'])->name('toggle');
         Route::delete('/{announcement}', [\App\Http\Controllers\Admin\AnnouncementController::class, 'destroy'])->name('destroy');
+    });
+
+    // Landing Page Branding (Foto Carousel & Video Highlight)
+    Route::prefix('admin/branding')->name('admin.branding.')->middleware('role:superadmin,admin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'index'])->name('index');
+        Route::put('/settings', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/media', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'storeMedia'])->name('media.store');
+        Route::put('/media/{item}', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'updateMedia'])->name('media.update');
+        Route::post('/media/{item}/toggle', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'toggleMedia'])->name('media.toggle');
+        Route::delete('/media/{item}', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'destroyMedia'])->name('media.destroy');
     });
 
     // MCP Integrations Management
