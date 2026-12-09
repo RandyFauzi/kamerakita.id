@@ -194,11 +194,13 @@
                 s.classList.toggle('is-active', isCurrent);
                 if (isCurrent) {
                     animateEl(s, {
-                        opacity: [0.3, 1],
                         scale: [1.04, 1],
                         duration: 600,
                         ease: 'outCubic'
                     });
+                } else {
+                    s.style.opacity = '';
+                    s.style.transform = '';
                 }
             });
             dots.forEach((d, i) => d.classList.toggle('is-active', i === active));

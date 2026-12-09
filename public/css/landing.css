@@ -436,13 +436,17 @@ legend { margin-bottom: 12px; color: var(--slate-900); font-size: 14px; font-wei
   position: absolute;
   inset: 0;
   margin: 0;
-  opacity: 0;
+  opacity: 0 !important;
+  visibility: hidden;
+  z-index: 1;
   pointer-events: none;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
 .kk-photo-slide.is-active {
-  opacity: 1;
+  opacity: 1 !important;
+  visibility: visible;
+  z-index: 2;
   pointer-events: auto;
 }
 
@@ -456,8 +460,8 @@ legend { margin-bottom: 12px; color: var(--slate-900); font-size: 14px; font-wei
 .kk-photo-caption {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 28px 18px 14px;
-  background: linear-gradient(to top, rgba(15, 23, 42, 0.88), transparent);
+  padding: 28px 88px 14px 18px;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.9), transparent);
   display: flex;
   flex-direction: column;
   gap: 2px;
