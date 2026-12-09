@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LandingMediaItem;
 use App\Models\LandingShowcaseSetting;
 use App\Services\LandingMediaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,7 @@ class LandingBrandingController extends Controller
         return back()->with('success', 'Pengaturan section Branding Landing berhasil disimpan.');
     }
 
-    public function storeMedia(Request $request, LandingMediaService $service): RedirectResponse
+    public function storeMedia(Request $request, LandingMediaService $service): RedirectResponse|JsonResponse
     {
         $type = $request->input('media_type');
 
@@ -109,9 +110,18 @@ class LandingBrandingController extends Controller
             'created_by' => $request->user()?->id,
         ]);
 
-        return back()->with('success', $type === LandingMediaItem::TYPE_PHOTO
+        $message = $type === LandingMediaItem::TYPE_PHOTO
             ? 'Foto carousel berhasil diupload dan dioptimasi.'
-            : 'Video highlight berhasil ditambahkan ke landing page.');
+            : 'Video highlight berhasil ditambahkan ke landing page.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'ok',
+                'message' => $message,
+            ], 201);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function updateMedia(Request $request, LandingMediaItem $item, LandingMediaService $service): RedirectResponse

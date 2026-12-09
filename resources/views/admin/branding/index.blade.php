@@ -3,7 +3,10 @@
 
     <div
         class="max-w-6xl mx-auto py-4 sm:py-6 space-y-6"
-        x-data="{ tab: 'videos' }"
+        x-data="{
+            tab: (['videos', 'photos', 'settings'].includes(window.location.hash.replace('#', '')) ? window.location.hash.replace('#', '') : 'videos'),
+            setTab(t) { this.tab = t; history.replaceState(null, '', '#' + t); }
+        }"
     >
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -47,7 +50,7 @@
         <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
             <button
                 type="button"
-                @click="tab = 'videos'"
+                @click="setTab('videos')"
                 :class="tab === 'videos' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
                 class="px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2"
             >
@@ -56,7 +59,7 @@
             </button>
             <button
                 type="button"
-                @click="tab = 'photos'"
+                @click="setTab('photos')"
                 :class="tab === 'photos' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
                 class="px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2"
             >
@@ -65,7 +68,7 @@
             </button>
             <button
                 type="button"
-                @click="tab = 'settings'"
+                @click="setTab('settings')"
                 :class="tab === 'settings' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
                 class="px-4 py-2 rounded-xl text-xs font-bold transition-colors"
             >
@@ -79,6 +82,8 @@
                 action="{{ route('admin.branding.media.store') }}"
                 method="POST"
                 enctype="multipart/form-data"
+                x-data="mediaUploader('#videos')"
+                @submit.prevent="submit($el)"
                 class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4"
             >
                 @csrf
@@ -127,8 +132,32 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-bold text-white shadow-sm transition-colors">
-                    Simpan Video
+                <!-- Upload Progress & Status -->
+                <div x-show="uploading || statusMessage" x-cloak class="rounded-xl border p-3.5 space-y-2" :class="errorMessage ? 'bg-rose-50 border-rose-200' : (successMessage ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200')">
+                    <div class="flex items-center justify-between text-xs font-bold" :class="errorMessage ? 'text-rose-800' : (successMessage ? 'text-emerald-800' : 'text-blue-800')">
+                        <span x-text="statusMessage"></span>
+                        <span x-show="uploading" x-text="progress + '%'"></span>
+                    </div>
+                    <div x-show="uploading || successMessage" class="w-full h-2 rounded-full bg-white/80 overflow-hidden border border-blue-100">
+                        <div
+                            class="h-full rounded-full transition-all duration-200"
+                            :class="successMessage ? 'bg-emerald-500' : (progress >= 100 ? 'bg-indigo-600 animate-pulse' : 'bg-blue-600')"
+                            :style="`width: ${progress}%`"
+                        ></div>
+                    </div>
+                    <div x-show="uploading && totalBytes > 0" class="text-[11px] text-blue-700 font-medium" x-text="`${formatMb(loadedBytes)} / ${formatMb(totalBytes)}`"></div>
+                </div>
+
+                <button
+                    type="submit"
+                    :disabled="uploading || !!successMessage"
+                    class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-sm font-bold text-white shadow-sm transition-colors flex items-center justify-center gap-2"
+                >
+                    <svg x-show="uploading" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span x-text="uploading ? (progress >= 100 ? 'Memproses Video...' : `Mengunggah ${progress}%...`) : (successMessage ? 'Tersimpan!' : 'Simpan Video')"></span>
                 </button>
             </form>
 
@@ -197,6 +226,8 @@
                 action="{{ route('admin.branding.media.store') }}"
                 method="POST"
                 enctype="multipart/form-data"
+                x-data="mediaUploader('#photos')"
+                @submit.prevent="submit($el)"
                 class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4"
             >
                 @csrf
@@ -232,8 +263,32 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-bold text-white shadow-sm transition-colors">
-                    Upload &amp; Optimasi Foto
+                <!-- Upload Progress & Status -->
+                <div x-show="uploading || statusMessage" x-cloak class="rounded-xl border p-3.5 space-y-2" :class="errorMessage ? 'bg-rose-50 border-rose-200' : (successMessage ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200')">
+                    <div class="flex items-center justify-between text-xs font-bold" :class="errorMessage ? 'text-rose-800' : (successMessage ? 'text-emerald-800' : 'text-blue-800')">
+                        <span x-text="statusMessage"></span>
+                        <span x-show="uploading" x-text="progress + '%'"></span>
+                    </div>
+                    <div x-show="uploading || successMessage" class="w-full h-2 rounded-full bg-white/80 overflow-hidden border border-blue-100">
+                        <div
+                            class="h-full rounded-full transition-all duration-200"
+                            :class="successMessage ? 'bg-emerald-500' : (progress >= 100 ? 'bg-indigo-600 animate-pulse' : 'bg-blue-600')"
+                            :style="`width: ${progress}%`"
+                        ></div>
+                    </div>
+                    <div x-show="uploading && totalBytes > 0" class="text-[11px] text-blue-700 font-medium" x-text="`${formatMb(loadedBytes)} / ${formatMb(totalBytes)}`"></div>
+                </div>
+
+                <button
+                    type="submit"
+                    :disabled="uploading || !!successMessage"
+                    class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-sm font-bold text-white shadow-sm transition-colors flex items-center justify-center gap-2"
+                >
+                    <svg x-show="uploading" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span x-text="uploading ? (progress >= 100 ? 'Mengoptimasi Foto...' : `Mengunggah ${progress}%...`) : (successMessage ? 'Tersimpan!' : 'Upload & Optimasi Foto')"></span>
                 </button>
             </form>
 
@@ -333,4 +388,102 @@
             </form>
         </div>
     </div>
+
+    <script>
+        window.mediaUploader = function (targetHash) {
+            return {
+                uploading: false,
+                progress: 0,
+                loadedBytes: 0,
+                totalBytes: 0,
+                statusMessage: '',
+                errorMessage: false,
+                successMessage: false,
+                formatMb(bytes) {
+                    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+                },
+                submit(form) {
+                    if (this.uploading || this.successMessage) return;
+
+                    this.uploading = true;
+                    this.progress = 0;
+                    this.loadedBytes = 0;
+                    this.totalBytes = 0;
+                    this.errorMessage = false;
+                    this.successMessage = false;
+                    this.statusMessage = 'Menyiapkan upload...';
+
+                    const formData = new FormData(form);
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', form.action, true);
+                    xhr.setRequestHeader('Accept', 'application/json');
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+                    xhr.upload.addEventListener('progress', (e) => {
+                        if (!e.lengthComputable) return;
+                        this.loadedBytes = e.loaded;
+                        this.totalBytes = e.total;
+                        this.progress = Math.min(99, Math.round((e.loaded / e.total) * 100));
+                        this.statusMessage = this.progress >= 99
+                            ? 'Mengirim selesai, memproses di server...'
+                            : 'Mengunggah file ke server...';
+                    });
+
+                    xhr.upload.addEventListener('load', () => {
+                        this.progress = 100;
+                        this.statusMessage = 'Memproses & menyimpan ke database...';
+                    });
+
+                    xhr.addEventListener('load', () => {
+                        this.uploading = false;
+
+                        if (xhr.status >= 200 && xhr.status < 300) {
+                            let msg = 'Berhasil disimpan! Memuat ulang...';
+                            try {
+                                const res = JSON.parse(xhr.responseText);
+                                if (res.message) msg = res.message + ' Memuat ulang...';
+                            } catch (_) {}
+                            this.progress = 100;
+                            this.successMessage = true;
+                            this.statusMessage = msg;
+                            setTimeout(() => {
+                                window.location.hash = targetHash;
+                                window.location.reload();
+                            }, 600);
+                            return;
+                        }
+
+                        this.errorMessage = true;
+                        if (xhr.status === 413) {
+                            this.statusMessage = 'Gagal: Ukuran file melebihi batas upload server (413). Kompres video atau gunakan link YouTube.';
+                            return;
+                        }
+
+                        try {
+                            const res = JSON.parse(xhr.responseText);
+                            if (res.errors) {
+                                const firstKey = Object.keys(res.errors)[0];
+                                this.statusMessage = 'Gagal: ' + res.errors[firstKey][0];
+                                return;
+                            }
+                            if (res.message) {
+                                this.statusMessage = 'Gagal: ' + res.message;
+                                return;
+                            }
+                        } catch (_) {}
+
+                        this.statusMessage = `Gagal menyimpan (HTTP ${xhr.status}). Silakan coba lagi.`;
+                    });
+
+                    xhr.addEventListener('error', () => {
+                        this.uploading = false;
+                        this.errorMessage = true;
+                        this.statusMessage = 'Koneksi terputus saat mengunggah. Periksa jaringan Anda lalu coba lagi.';
+                    });
+
+                    xhr.send(formData);
+                }
+            };
+        };
+    </script>
 </x-app-layout>

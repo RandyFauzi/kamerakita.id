@@ -139,4 +139,25 @@ class LandingBrandingTest extends TestCase
             ->get(route('landing-media.show', [$video, 'file']))
             ->assertStatus(206);
     }
+
+    public function test_xhr_upload_returns_json_status_for_progress_bar(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'has_completed_onboarding' => true,
+        ]);
+
+        $photo = UploadedFile::fake()->image('xhr-photo.jpg', 800, 600);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.branding.media.store'), [
+                'media_type' => 'photo',
+                'title' => 'XHR Upload Test',
+                'photo_file' => $photo,
+            ])
+            ->assertCreated()
+            ->assertJson(['status' => 'ok']);
+    }
 }
