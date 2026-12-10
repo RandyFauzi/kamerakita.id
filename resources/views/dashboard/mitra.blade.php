@@ -6,6 +6,25 @@
     <x-slot:metaDescription>{{ $isMainAccount ? 'Kelola seluruh sub-akun dan pantau performa akun Anda sebagai Main Account KameraKita.' : 'Kelola tim dan pantau performa seluruh Worker di bawah naungan Anda sebagai Mitra Kamerakita.' }}</x-slot:metaDescription>
 
     <div class="space-y-4 sm:space-y-6" x-data="{ showBanner: true }">
+
+        @if($partner->isMitra() && isset($mitraBusinessesData))
+            @php($bizSummary = $mitraBusinessesData['summary'])
+            <div class="bg-gradient-to-r from-indigo-600 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 border border-white/20">Commercial Track • Paket Rp 90.000/jam</span>
+                    <h2 class="mt-2 text-lg font-extrabold">Bisnis &amp; Kontributor Komersil Binaan Anda</h2>
+                    <p class="text-xs text-indigo-100 mt-0.5">
+                        <b>{{ $bizSummary['total_businesses'] }}</b> Bisnis &bull;
+                        <b>{{ $bizSummary['total_commercial_workers'] }}</b> Kontributor Komersil &bull;
+                        <b>{{ $bizSummary['total_approved_hours'] }} jam</b> approved &bull;
+                        Komisi Mitra: <b>Rp {{ number_format($bizSummary['total_mitra_commission_idr'], 0, ',', '.') }}</b>
+                    </p>
+                </div>
+                <a href="{{ route('vendor.businesses.index') }}" class="px-4 py-2.5 rounded-xl bg-white text-indigo-700 text-xs font-extrabold shadow-sm hover:bg-indigo-50 transition whitespace-nowrap text-center">
+                    Kelola Bisnis Komersil &rarr;
+                </a>
+            </div>
+        @endif
         
         @if(config('features.leaderboard', false) && isset($userRank))
             @if($userRank === 1)

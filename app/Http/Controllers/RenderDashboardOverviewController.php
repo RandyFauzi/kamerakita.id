@@ -100,15 +100,37 @@ class RenderDashboardOverviewController extends Controller
                     }
                 }
 
+                if ($partner->isCommercial()) {
+                    $business = $partner->business;
+                    $commercialAtlasStats = [
+                        'worked_minutes' => (float) \App\Models\AtlasTask::whereIn('atlas_worker_id', $atlasWorkerIds)->sum('worked_minutes'),
+                        'approved_minutes' => (float) \App\Models\AtlasTask::whereIn('atlas_worker_id', $atlasWorkerIds)->sum('approved_minutes'),
+                        'pending_minutes' => (float) \App\Models\AtlasTask::whereIn('atlas_worker_id', $atlasWorkerIds)->sum('review_minutes'),
+                    ];
+                    return view('dashboard.commercial-worker', compact('partner', 'business', 'metrics', 'reports', 'isRankOneThisWeek', 'userRank', 'isAstro', 'astroStats', 'commercialAtlasStats'));
+                }
+
                 return view('dashboard.worker', compact('partner', 'metrics', 'reports', 'isRankOneThisWeek', 'userRank', 'isAstro', 'astroStats'));
+            }
+
+            if ($partner->isBusinessOwner()) {
+                $business = $partner->business ?? $partner->ownedBusinesses()->first();
+                $businessData = $business
+                    ? app(\App\Services\BusinessService::class)->getBusinessDashboardData($business)
+                    : ['workers' => collect(), 'summary' => ['workers_count' => 0, 'active_workers_count' => 0, 'total_tasks' => 0, 'total_worked_hours' => 0, 'total_approved_hours' => 0, 'total_pending_hours' => 0, 'total_rejected_hours' => 0, 'worker_payout_idr' => 0, 'owner_commission_idr' => 0, 'total_owner_package_idr' => 0, 'mitra_commission_idr' => 0]];
+
+                return view('dashboard.business-owner', compact('partner', 'business', 'businessData'));
             }
 
             if ($partner->isTeamParent()) {
                 $metrics = $this->metricsService->getMitraMetrics($partner);
                 $userCategory = $this->leaderboardService->resolvePartnerCategory($partner);
                 $userRank = $this->leaderboardService->getPartnerWeeklyRank($partner->id, 3, $userCategory);
+                $mitraBusinessesData = $partner->isMitra()
+                    ? app(\App\Services\BusinessService::class)->getMitraBusinessesData($partner)
+                    : null;
 
-                return view('dashboard.mitra', compact('partner', 'metrics', 'userRank'));
+                return view('dashboard.mitra', compact('partner', 'metrics', 'userRank', 'mitraBusinessesData'));
             }
 
             if ($partner->partner_role === 'rekruter') {

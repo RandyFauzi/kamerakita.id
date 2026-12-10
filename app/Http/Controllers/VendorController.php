@@ -263,4 +263,103 @@ class VendorController extends Controller
 
         return redirect()->back()->with('success', 'Pengaturan sistem rekening worker berhasil diperbarui: ' . $statusText);
     }
+
+    public function businesses(\App\Services\BusinessService $businessService)
+    {
+        $partner = $this->requireTeamParentPartner();
+        if (! $partner->isMitra()) {
+            abort(403, 'Hanya Mitra yang dapat mengelola Bisnis Komersil.');
+        }
+
+        $data = $businessService->getMitraBusinessesData($partner);
+
+        return view('vendor.businesses', [
+            'partner' => $partner,
+            'businesses' => $data['businesses'],
+            'summary' => $data['summary'],
+        ]);
+    }
+
+    public function storeBusinessOwner(Request $request)
+    {
+        $mitra = $this->requireTeamParentPartner();
+        if (! $mitra->isMitra()) {
+            abort(403, 'Hanya Mitra yang dapat menambahkan Business Owner.');
+        }
+
+        $validated = $request->validate([
+            'owner_name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'lowercase', 'max:50', 'alpha_dash', function ($attribute, $value, $fail) {
+                if (User::where('email', $value . '@kamerakitaid.site')->exists()) {
+                    $fail('Username ini sudah digunakan.');
+                }
+            }],
+            'whatsapp_number' => ['required', 'string', 'min:6', 'max:20'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+            'business_name' => ['required', 'string', 'max:255'],
+            'business_category' => ['required', 'string', 'in:' . implode(',', array_keys(\App\Models\Business::CATEGORIES))],
+            'province' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'full_address' => ['required', 'string', 'min:5', 'max:1000'],
+            'allowed_activity_groups' => ['required', 'array', 'min:1'],
+            'allowed_activity_groups.*' => ['string', 'in:' . implode(',', array_keys(\App\Models\Business::ACTIVITY_GROUPS))],
+        ]);
+
+        $internalEmail = $validated['username'] . '@kamerakitaid.site';
+        $normalizedPhone = \App\Helpers\PhoneHelper::normalize($validated['whatsapp_number'], 'ID');
+
+        DB::transaction(function () use ($mitra, $validated, $internalEmail, $normalizedPhone) {
+            $user = User::create([
+                'name' => trim($validated['owner_name']),
+                'email' => $internalEmail,
+                'password' => Hash::make($validated['password']),
+                'role' => 'worker',
+                'has_completed_onboarding' => true,
+                'tos_accepted_at' => now(),
+            ]);
+
+            $ownerPartner = Partner::create([
+                'partner_role' => Partner::ROLE_BUSINESS_OWNER,
+                'project_track' => Partner::TRACK_COMMERCIAL,
+                'mitra_parent_id' => $mitra->id,
+                'recruiter_partner_id' => $mitra->id,
+                'mitra_id' => Partner::nextMitraId(),
+                'full_name' => $user->name,
+                'whatsapp_number' => $normalizedPhone,
+                'email' => $internalEmail,
+                'country_code' => 'ID',
+                'status' => Partner::STATUS_ACTIVE,
+                'group_name' => 'COMMERCIAL',
+                'base_hourly_rate' => Partner::BUSINESS_OWNER_COMMISSION_HOURLY_RATE_IDR,
+                'user_id' => $user->id,
+                'province' => trim($validated['province']),
+                'city' => trim($validated['city']),
+                'full_address' => trim($validated['full_address']),
+                'commercial_consent_signed_at' => now(),
+            ]);
+
+            $business = \App\Models\Business::create([
+                'code' => \App\Models\Business::nextCode(),
+                'owner_partner_id' => $ownerPartner->id,
+                'mitra_partner_id' => $mitra->id,
+                'business_name' => trim($validated['business_name']),
+                'business_category' => $validated['business_category'],
+                'legal_entity_type' => 'perorangan',
+                'pic_name' => $ownerPartner->full_name,
+                'pic_phone' => $normalizedPhone,
+                'province' => trim($validated['province']),
+                'city' => trim($validated['city']),
+                'full_address' => trim($validated['full_address']),
+                'allowed_activity_groups' => array_values($validated['allowed_activity_groups']),
+                'site_permission_signed_at' => now(),
+                'site_permission_signer_name' => $ownerPartner->full_name,
+                'verification_status' => 'approved',
+                'verified_at' => now(),
+            ]);
+
+            $ownerPartner->update(['business_id' => $business->id]);
+        });
+
+        return back()->with('success', 'Business Owner & Lokasi Bisnis Komersil berhasil ditambahkan.');
+    }
 }

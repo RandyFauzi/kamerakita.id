@@ -18,6 +18,13 @@ Route::middleware('guest')->group(function () {
     Route::post('register', [RegisteredUserController::class, 'store'])
         ->middleware('throttle:5,1'); // Limit to 5 registrations per minute per IP
 
+    Route::get('register/business-owner', [RegisteredUserController::class, 'createBusinessOwner'])
+        ->name('register.business-owner');
+
+    Route::post('register/business-owner', [RegisteredUserController::class, 'storeBusinessOwner'])
+        ->middleware('throttle:5,1')
+        ->name('register.business-owner.store');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 

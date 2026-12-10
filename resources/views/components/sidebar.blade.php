@@ -369,10 +369,28 @@
             </details>
             @endif
 
-            <!-- GROUP 3: VENDOR / MITRA / MAIN ACCOUNT -->
-            @if($partner && $partner->isTeamParent())
+            <!-- GROUP 3: BUSINESS OWNER / VENDOR / MITRA / MAIN ACCOUNT -->
+            @if($partner && $partner->isBusinessOwner())
             @php
-                $isVendorActive = request()->routeIs('vendor.workers.*', 'vendor.reports.*', 'vendor.payments.*', 'vendor.recordings.*');
+                $isBizActive = request()->routeIs('business.*');
+            @endphp
+            <details name="sidebar-menu" class="group border-t border-gray-100 pt-3" {{ $isBizActive ? 'open' : '' }}>
+                <summary class="flex items-center justify-between px-3 py-2 cursor-pointer rounded-xl text-[10px] font-bold text-gray-400 uppercase tracking-wider hover:bg-gray-50 transition-colors">
+                    <span>Business Owner</span>
+                    <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </summary>
+                <div class="mt-1 space-y-0.5">
+                    <a href="{{ route('business.workers.index') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('business.workers.*') ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                        <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('business.workers.*') ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        Kontributor Komersil
+                    </a>
+                </div>
+            </details>
+            @elseif($partner && $partner->isTeamParent())
+            @php
+                $isVendorActive = request()->routeIs('vendor.workers.*', 'vendor.businesses.*', 'vendor.reports.*', 'vendor.payments.*', 'vendor.recordings.*');
             @endphp
             <details name="sidebar-menu" class="group border-t border-gray-100 pt-3" {{ $isVendorActive ? 'open' : '' }}>
                 <summary class="flex items-center justify-between px-3 py-2 cursor-pointer rounded-xl text-[10px] font-bold text-gray-400 uppercase tracking-wider hover:bg-gray-50 transition-colors">
@@ -386,6 +404,14 @@
                         </svg>
                         {{ $partner->isMainAccount() ? 'Sub-Akun Saya' : __('dashboard.sidebar.team_worker_data') }}
                     </a>
+                    @if($partner->isMitra())
+                    <a href="{{ route('vendor.businesses.index') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('vendor.businesses.*') ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                        <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('vendor.businesses.*') ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                        Bisnis Komersil
+                    </a>
+                    @endif
                     <a href="{{ route('vendor.recordings.index') }}" @if(request()->routeIs('vendor.recordings.*')) aria-current="page" @endif class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('vendor.recordings.*') ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                         <svg aria-hidden="true" class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('vendor.recordings.*') ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l5-3v10l-5-3M4 6h9a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg>
                         {{ $partner->isMainAccount() ? 'Recording Akun' : 'Recording Tim' }}

@@ -48,6 +48,9 @@ Route::get('/get-started', [\App\Http\Controllers\OnboardingController::class, '
 Route::post('/get-started', [\App\Http\Controllers\OnboardingController::class, 'save'])
     ->middleware(['auth', 'verified'])
     ->name('onboarding.save');
+Route::post('/get-started/business', [\App\Http\Controllers\OnboardingController::class, 'saveBusinessOwner'])
+    ->middleware(['auth', 'verified'])
+    ->name('onboarding.business.save');
 
 Route::get('/dashboard', RenderDashboardOverviewController::class)
     ->middleware(['auth', 'verified', 'onboarding'])
@@ -335,6 +338,15 @@ Route::middleware(['auth'])->prefix('vendor')->name('vendor.')->group(function (
     Route::post('/workers', [\App\Http\Controllers\VendorController::class, 'storeWorker'])->name('workers.store');
     Route::post('/workers/toggle-bank-bypass', [\App\Http\Controllers\VendorController::class, 'toggleWorkerBankBypass'])->name('workers.toggle-bank-bypass');
     Route::put('/workers/{id}', [\App\Http\Controllers\VendorController::class, 'updateWorker'])->name('workers.update');
+    Route::get('/businesses', [\App\Http\Controllers\VendorController::class, 'businesses'])->name('businesses.index');
+    Route::post('/businesses', [\App\Http\Controllers\VendorController::class, 'storeBusinessOwner'])->name('businesses.store');
+});
+
+Route::middleware(['auth', 'verified', 'onboarding'])->prefix('business')->name('business.')->group(function () {
+    Route::get('/workers', [\App\Http\Controllers\BusinessOwnerController::class, 'workers'])->name('workers.index');
+    Route::post('/workers', [\App\Http\Controllers\BusinessOwnerController::class, 'storeWorker'])->name('workers.store');
+    Route::patch('/workers/{id}/toggle-status', [\App\Http\Controllers\BusinessOwnerController::class, 'toggleWorkerStatus'])->name('workers.toggle-status');
+    Route::put('/profile', [\App\Http\Controllers\BusinessOwnerController::class, 'updateBusinessProfile'])->name('profile.update');
 });
 
 Route::middleware('auth')->group(function () {

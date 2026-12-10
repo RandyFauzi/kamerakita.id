@@ -69,6 +69,7 @@ class RegisteredUserController extends Controller
         }
 
         $isUnderTeamParent = ($recruiterPartner && $recruiterPartner->isTeamParent());
+        $isUnderBusinessOwner = ($recruiterPartner && $recruiterPartner->isBusinessOwner());
         $bypassBank = $isUnderTeamParent && $recruiterPartner->bypassesWorkerBankOnboarding();
         $baseHourlyRate = $isUnderTeamParent
             ? $recruiterPartner->subWorkerHourlyRate()
@@ -92,6 +93,8 @@ class RegisteredUserController extends Controller
         // Auto-create a Worker partner profile for the new user so they can use dashboard immediately
         \App\Models\Partner::create([
             'partner_role' => 'worker',
+            'project_track' => $isUnderBusinessOwner ? Partner::TRACK_COMMERCIAL : Partner::TRACK_HOUSEHOLD,
+            'business_id' => $isUnderBusinessOwner ? $recruiterPartner->business_id : null,
             'mitra_id' => $nextMitraId,
             'full_name' => $user->name,
             'whatsapp_number' => '08' . rand(100000000, 999999999),
@@ -103,9 +106,9 @@ class RegisteredUserController extends Controller
             'user_id' => $user->id,
             // Link to recruiter if a valid referral code was provided
             'recruiter_partner_id' => $recruiterPartner ? $recruiterPartner->id : null,
-            // Jika yang mengundang adalah Mitra/Main Account, otomatis jadikan sebagai atasannya
+            // Jika yang mengundang adalah Mitra/Main Account/Business Owner, otomatis jadikan sebagai atasannya
             'mitra_parent_id' => $isUnderTeamParent ? $recruiterPartner->id : null,
-            // Otomatis isi rekening dari Mitra jika Mitra mengaktifkan bypass onboarding rekening
+            // Otomatis isi rekening dari Mitra/Business Owner jika bypass onboarding rekening aktif
             'bank_name' => $bypassBank ? $recruiterPartner->bank_name : null,
             'bank_account_number' => $bypassBank ? $recruiterPartner->bank_account_number : null,
             'bank_account_owner' => $bypassBank ? $recruiterPartner->bank_account_owner : null,
@@ -118,5 +121,74 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Display the dedicated Business Owner registration view.
+     */
+    public function createBusinessOwner(Request $request): View
+    {
+        return view('auth.register-business-owner', [
+            'prefillRef' => $request->query('ref', ''),
+        ]);
+    }
+
+    /**
+     * Register a new Business Owner (Commercial Narrated Hands-On track).
+     */
+    public function storeBusinessOwner(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'lowercase', 'max:50', 'alpha_dash', function ($attribute, $value, $fail) {
+                if (User::where('email', $value . '@kamerakitaid.site')->exists()) {
+                    $fail('Username ini sudah digunakan.');
+                }
+            }],
+            'password' => ['required', 'confirmed', Rules\Password::min(8)],
+            'referral_code' => ['nullable', 'string', 'exists:partners,referral_code'],
+        ], [
+            'username.alpha_dash' => 'Username hanya boleh mengandung huruf, angka, strip, atau garis bawah.',
+            'password.min' => 'Kata sandi minimal harus 8 karakter.',
+            'referral_code.exists' => 'Kode referral Mitra tidak valid.',
+        ]);
+
+        $mitraPartner = null;
+        if ($request->filled('referral_code')) {
+            $candidate = Partner::where('referral_code', $request->referral_code)->first();
+            if ($candidate && $candidate->isMitra()) {
+                $mitraPartner = $candidate;
+            }
+        }
+
+        $internalEmail = $request->username . '@kamerakitaid.site';
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $internalEmail,
+            'password' => Hash::make($request->password),
+            'role' => 'worker',
+            'has_completed_onboarding' => false,
+        ]);
+
+        Partner::create([
+            'partner_role' => Partner::ROLE_BUSINESS_OWNER,
+            'project_track' => Partner::TRACK_COMMERCIAL,
+            'mitra_id' => Partner::nextMitraId(),
+            'full_name' => $user->name,
+            'whatsapp_number' => '08' . rand(100000000, 999999999),
+            'email' => $internalEmail,
+            'status' => Partner::STATUS_ACTIVE,
+            'group_name' => 'COMMERCIAL',
+            'base_hourly_rate' => Partner::BUSINESS_OWNER_COMMISSION_HOURLY_RATE_IDR,
+            'user_id' => $user->id,
+            'recruiter_partner_id' => $mitraPartner?->id,
+            'mitra_parent_id' => $mitraPartner?->id,
+        ]);
+
+        event(new Registered($user));
+        Auth::login($user);
+
+        return redirect(route('onboarding.start', absolute: false));
     }
 }

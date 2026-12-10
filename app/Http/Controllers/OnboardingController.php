@@ -17,6 +17,10 @@ class OnboardingController extends Controller
         }
         
         $partner = Partner::where('user_id', $user->id)->first();
+        if ($partner && $partner->isBusinessOwner()) {
+            return view('onboarding.business', compact('partner'));
+        }
+
         $mitra = $partner?->effectiveTeamParent();
         if ($mitra?->bypassesWorkerBankOnboarding()) {
             if (empty($partner->bank_account_number) && !empty($mitra->bank_account_number)) {
@@ -144,15 +148,29 @@ class OnboardingController extends Controller
                 $partner = Partner::create($partnerData);
             }
 
-            app(\App\Services\HouseholdService::class)->assignPartnerToHousehold($partner, [
-                'province' => $request->input('province'),
-                'city' => $request->input('city'),
-                'district' => $request->input('district'),
-                'full_address' => $request->input('full_address'),
-                'latitude' => $request->input('latitude'),
-                'longitude' => $request->input('longitude'),
-                'accuracy_meters' => $request->input('gps_accuracy_meters'),
-            ]);
+            if ($partner->isCommercial()) {
+                $partner->update([
+                    'province' => trim((string) $request->input('province')),
+                    'city' => trim((string) $request->input('city')),
+                    'district' => $request->input('district') ? trim((string) $request->input('district')) : null,
+                    'full_address' => trim((string) $request->input('full_address')),
+                    'latitude' => round((float) $request->input('latitude'), 7),
+                    'longitude' => round((float) $request->input('longitude'), 7),
+                    'gps_accuracy_meters' => $request->input('gps_accuracy_meters'),
+                    'gps_captured_at' => now(),
+                    'commercial_consent_signed_at' => now(),
+                ]);
+            } else {
+                app(\App\Services\HouseholdService::class)->assignPartnerToHousehold($partner, [
+                    'province' => $request->input('province'),
+                    'city' => $request->input('city'),
+                    'district' => $request->input('district'),
+                    'full_address' => $request->input('full_address'),
+                    'latitude' => $request->input('latitude'),
+                    'longitude' => $request->input('longitude'),
+                    'accuracy_meters' => $request->input('gps_accuracy_meters'),
+                ]);
+            }
 
             // Tandai user sudah onboarding
             $user->has_completed_onboarding = true;
@@ -166,5 +184,111 @@ class OnboardingController extends Controller
         }
 
         return redirect()->route('dashboard')->with('success', 'Selamat datang! Terima kasih telah melengkapi data profil Anda.');
+    }
+
+    public function saveBusinessOwner(Request $request)
+    {
+        $user = auth()->user();
+        if ($user->has_completed_onboarding) {
+            return redirect()->route('dashboard');
+        }
+
+        $partner = Partner::where('user_id', $user->id)->firstOrFail();
+        if (! $partner->isBusinessOwner()) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'whatsapp_number' => ['required', 'string', 'min:6', 'max:20'],
+            'nik' => ['required', 'string', 'digits:16'],
+            'npwp' => ['nullable', 'string', 'max:32'],
+            'business_name' => ['required', 'string', 'max:255'],
+            'business_category' => ['required', 'string', 'in:' . implode(',', array_keys(\App\Models\Business::CATEGORIES))],
+            'legal_entity_type' => ['required', 'string', 'in:' . implode(',', array_keys(\App\Models\Business::LEGAL_ENTITIES))],
+            'nib_number' => ['nullable', 'string', 'max:64'],
+            'operating_hours' => ['nullable', 'string', 'max:120'],
+            'allowed_activity_groups' => ['required', 'array', 'min:1'],
+            'allowed_activity_groups.*' => ['string', 'in:' . implode(',', array_keys(\App\Models\Business::ACTIVITY_GROUPS))],
+            'province' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:120'],
+            'district' => ['nullable', 'string', 'max:120'],
+            'full_address' => ['required', 'string', 'min:5', 'max:1000'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'gps_accuracy_meters' => ['nullable', 'numeric', 'min:0'],
+            'bank_name' => ['required', 'string', 'max:100'],
+            'bank_account_number' => ['required', 'string', 'max:50'],
+            'bank_account_owner' => ['required', 'string', 'max:120'],
+            'site_permission_accepted' => ['required', 'accepted'],
+            'tos_accepted' => ['required', 'accepted'],
+        ], [
+            'nik.digits' => 'NIK wajib 16 digit.',
+            'allowed_activity_groups.required' => 'Pilih minimal 1 grup aktivitas yang tersedia di tempat usaha Anda.',
+            'latitude.required' => 'Lokasi GPS tempat usaha wajib diaktifkan.',
+            'longitude.required' => 'Lokasi GPS tempat usaha wajib diaktifkan.',
+            'site_permission_accepted.accepted' => 'Anda wajib menyetujui Izin Lokasi Tertulis (Site Permission) & Addendum 1618 Robotics.',
+            'tos_accepted.accepted' => 'Anda wajib menyetujui Syarat & Ketentuan.',
+        ]);
+
+        $normalizedPhone = \App\Helpers\PhoneHelper::normalize($data['whatsapp_number'], 'ID');
+
+        DB::transaction(function () use ($user, $partner, $data, $normalizedPhone, $request) {
+            $lat = round((float) $data['latitude'], 7);
+            $lng = round((float) $data['longitude'], 7);
+
+            $business = \App\Models\Business::create([
+                'code' => \App\Models\Business::nextCode(),
+                'owner_partner_id' => $partner->id,
+                'mitra_partner_id' => $partner->mitra_parent_id,
+                'business_name' => trim($data['business_name']),
+                'business_category' => $data['business_category'],
+                'legal_entity_type' => $data['legal_entity_type'],
+                'nib_number' => isset($data['nib_number']) ? trim((string) $data['nib_number']) : null,
+                'pic_name' => $partner->full_name,
+                'pic_phone' => $normalizedPhone,
+                'province' => trim($data['province']),
+                'city' => trim($data['city']),
+                'district' => isset($data['district']) ? trim((string) $data['district']) : null,
+                'full_address' => trim($data['full_address']),
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'gps_accuracy_meters' => $data['gps_accuracy_meters'] ?? null,
+                'operating_hours' => $data['operating_hours'] ?? null,
+                'allowed_activity_groups' => array_values($data['allowed_activity_groups']),
+                'site_permission_signed_at' => now(),
+                'site_permission_signer_name' => $partner->full_name,
+                'site_permission_ip' => $request->ip(),
+                'verification_status' => 'approved',
+                'verified_at' => now(),
+            ]);
+
+            $partner->update([
+                'project_track' => Partner::TRACK_COMMERCIAL,
+                'business_id' => $business->id,
+                'whatsapp_number' => $normalizedPhone,
+                'nik' => $data['nik'],
+                'npwp' => $data['npwp'] ?? null,
+                'country_code' => 'ID',
+                'payment_method' => 'bank_transfer',
+                'bank_name' => $data['bank_name'],
+                'bank_account_number' => $data['bank_account_number'],
+                'bank_account_owner' => $data['bank_account_owner'],
+                'province' => trim($data['province']),
+                'city' => trim($data['city']),
+                'district' => isset($data['district']) ? trim((string) $data['district']) : null,
+                'full_address' => trim($data['full_address']),
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'gps_accuracy_meters' => $data['gps_accuracy_meters'] ?? null,
+                'gps_captured_at' => now(),
+                'commercial_consent_signed_at' => now(),
+            ]);
+
+            $user->has_completed_onboarding = true;
+            $user->tos_accepted_at = Carbon::now();
+            $user->save();
+        });
+
+        return redirect()->route('dashboard')->with('success', 'Bisnis Anda berhasil terdaftar & langsung aktif! Anda sekarang dapat menambahkan kontributor komersil.');
     }
 }

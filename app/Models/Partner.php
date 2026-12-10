@@ -21,25 +21,36 @@ class Partner extends Model
     public const ROLE_MITRA = 'mitra';
     public const ROLE_REKRUTER = 'rekruter';
     public const ROLE_MAIN_ACCOUNT = 'main_account';
+    public const ROLE_BUSINESS_OWNER = 'business_owner';
+
+    public const TRACK_HOUSEHOLD = 'household';
+    public const TRACK_COMMERCIAL = 'commercial';
 
     public const DEFAULT_WORKER_HOURLY_RATE_IDR = 60000;
     public const MITRA_WORKER_HOURLY_RATE_IDR = 50000;
     public const MITRA_COMMISSION_HOURLY_RATE_IDR = 10000;
     public const TEAM_PACKAGE_HOURLY_RATE_IDR = 60000;
 
+    public const COMMERCIAL_WORKER_HOURLY_RATE_IDR = 70000;
+    public const BUSINESS_OWNER_COMMISSION_HOURLY_RATE_IDR = 10000;
+    public const MITRA_COMMERCIAL_COMMISSION_HOURLY_RATE_IDR = 10000;
+
     /** All valid partner roles */
-    public const ALL_ROLES = [self::ROLE_WORKER, self::ROLE_MITRA, self::ROLE_REKRUTER, self::ROLE_MAIN_ACCOUNT];
+    public const ALL_ROLES = [self::ROLE_WORKER, self::ROLE_MITRA, self::ROLE_REKRUTER, self::ROLE_MAIN_ACCOUNT, self::ROLE_BUSINESS_OWNER];
 
     /** Roles that own a referral code and can recruit workers */
-    public const RECRUITER_ROLES = [self::ROLE_MITRA, self::ROLE_REKRUTER, self::ROLE_MAIN_ACCOUNT];
+    public const RECRUITER_ROLES = [self::ROLE_MITRA, self::ROLE_REKRUTER, self::ROLE_MAIN_ACCOUNT, self::ROLE_BUSINESS_OWNER];
 
     /** Roles that manage sub-workers under mitra_parent_id */
-    public const TEAM_PARENT_ROLES = [self::ROLE_MITRA, self::ROLE_MAIN_ACCOUNT];
+    public const TEAM_PARENT_ROLES = [self::ROLE_MITRA, self::ROLE_MAIN_ACCOUNT, self::ROLE_BUSINESS_OWNER];
 
     protected $fillable = [
-        'partner_role',           // worker, mitra, rekruter, main_account
-        'mitra_parent_id',        // referencing the parent Mitra
+        'partner_role',           // worker, mitra, rekruter, main_account, business_owner
+        'project_track',          // household, commercial
+        'narration_language',     // id, en
+        'mitra_parent_id',        // referencing the parent Mitra or Business Owner
         'household_id',
+        'business_id',
         'mitra_id',               // e.g., KMK-001
         'nik',
         'npwp',
@@ -58,6 +69,7 @@ class Partner extends Model
         'longitude',
         'gps_accuracy_meters',
         'gps_captured_at',
+        'commercial_consent_signed_at',
         'country_code',
         'bank_name',
         'bank_account_number',
@@ -125,6 +137,7 @@ class Partner extends Model
         'longitude' => 'float',
         'gps_accuracy_meters' => 'float',
         'gps_captured_at' => 'datetime',
+        'commercial_consent_signed_at' => 'datetime',
     ];
 
     public static function nextMitraId(): string
@@ -164,6 +177,23 @@ class Partner extends Model
         return strtolower(trim((string) $this->partner_role)) === self::ROLE_MITRA;
     }
 
+    public function isBusinessOwner(): bool
+    {
+        return strtolower(trim((string) $this->partner_role)) === self::ROLE_BUSINESS_OWNER;
+    }
+
+    public function isCommercial(): bool
+    {
+        return strtolower(trim((string) ($this->project_track ?? self::TRACK_HOUSEHOLD))) === self::TRACK_COMMERCIAL
+            || $this->isBusinessOwner()
+            || $this->business_id !== null;
+    }
+
+    public function isHousehold(): bool
+    {
+        return ! $this->isCommercial();
+    }
+
     public function isMainAccount(): bool
     {
         return $this->effectiveRole() === self::ROLE_MAIN_ACCOUNT;
@@ -194,6 +224,10 @@ class Partner extends Model
 
     public function subWorkerHourlyRate(): int
     {
+        if ($this->isBusinessOwner()) {
+            return self::COMMERCIAL_WORKER_HOURLY_RATE_IDR;
+        }
+
         return $this->isMainAccount()
             ? self::DEFAULT_WORKER_HOURLY_RATE_IDR
             : self::MITRA_WORKER_HOURLY_RATE_IDR;
@@ -201,6 +235,10 @@ class Partner extends Model
 
     public function teamCommissionHourlyRate(): int
     {
+        if ($this->isBusinessOwner()) {
+            return self::BUSINESS_OWNER_COMMISSION_HOURLY_RATE_IDR;
+        }
+
         return $this->isMitra() ? self::MITRA_COMMISSION_HOURLY_RATE_IDR : 0;
     }
 
@@ -208,6 +246,10 @@ class Partner extends Model
     {
         if ($this->base_hourly_rate > 0) {
             return (float) $this->base_hourly_rate;
+        }
+
+        if ($this->isWorker() && $this->isCommercial()) {
+            return (float) self::COMMERCIAL_WORKER_HOURLY_RATE_IDR;
         }
 
         if ($this->mitraParent) {
@@ -222,8 +264,9 @@ class Partner extends Model
         return match ($this->effectiveRole()) {
             self::ROLE_MAIN_ACCOUNT => 'Main Account',
             self::ROLE_MITRA => 'Mitra',
+            self::ROLE_BUSINESS_OWNER => 'Business Owner',
             self::ROLE_REKRUTER => 'Rekruter',
-            default => 'Kontributor',
+            default => $this->isCommercial() ? 'Kontributor Komersil' : 'Kontributor',
         };
     }
 
@@ -368,6 +411,21 @@ class Partner extends Model
     public function household(): BelongsTo
     {
         return $this->belongsTo(Household::class);
+    }
+
+    public function business(): BelongsTo
+    {
+        return $this->belongsTo(Business::class);
+    }
+
+    public function ownedBusinesses(): HasMany
+    {
+        return $this->hasMany(Business::class, 'owner_partner_id');
+    }
+
+    public function managedBusinesses(): HasMany
+    {
+        return $this->hasMany(Business::class, 'mitra_partner_id');
     }
 
     public function needsNikReminder(): bool
