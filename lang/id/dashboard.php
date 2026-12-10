@@ -26,6 +26,7 @@ return array (
     'new_registrants' => 'Pendaftar Baru',
     'admin' => 'Admin',
     'invoice' => 'Invoice',
+    'households_gps' => 'Peta Household & GPS',
   ),
   'header' => 
   array (

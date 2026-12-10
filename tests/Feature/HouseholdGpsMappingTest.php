@@ -189,14 +189,26 @@ class HouseholdGpsMappingTest extends TestCase
             'status' => 'approved',
         ]);
 
+        // Default locale (id)
         $this->actingAs($admin)
             ->get(route('admin.households.index'))
             ->assertOk()
+            ->assertSee('Peta Household &amp; Kuota GPS', false)
             ->assertSee('HH-0001')
             ->assertSee('15 / 50 jam')
             ->assertSee('Sisa 35j')
             ->assertSee('HH-0002')
             ->assertSee('Belum Pernah Atlas');
+
+        // English locale via session
+        $this->actingAs($admin)
+            ->withSession(['locale' => 'en'])
+            ->get(route('admin.households.index'))
+            ->assertOk()
+            ->assertSee('Household &amp; GPS Quota Map', false)
+            ->assertSee('15 / 50 hrs')
+            ->assertSee('35 h left')
+            ->assertSee('Never Recorded Atlas');
 
         // Filter by never_recorded shows only HH-0002
         $this->actingAs($admin)

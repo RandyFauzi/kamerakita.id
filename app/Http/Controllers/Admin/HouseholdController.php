@@ -46,7 +46,7 @@ class HouseholdController extends Controller
             'notes' => isset($data['notes']) && trim($data['notes']) !== '' ? trim($data['notes']) : null,
         ]);
 
-        return back()->with('success', "Pengaturan kuota {$household->code} berhasil diperbarui.");
+        return back()->with('success', __('households.messages.quota_updated', ['code' => $household->code]));
     }
 
     public function exportCsv(Request $request, HouseholdService $service): StreamedResponse
@@ -64,24 +64,25 @@ class HouseholdController extends Controller
         return response()->streamDownload(function () use ($data) {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
-                'Kode Household',
-                'Nama Household',
-                'Provinsi',
-                'Kota/Kabupaten',
-                'Kecamatan',
-                'Alamat',
-                'Latitude',
-                'Longitude',
-                'Jumlah Akun',
-                'Daftar Worker',
-                'Approved Hours',
-                'Kuota Maks (Jam)',
-                'Sisa Kuota (Jam)',
-                'Status Atlas',
+                __('households.csv.code'),
+                __('households.csv.name'),
+                __('households.csv.province'),
+                __('households.csv.city'),
+                __('households.csv.district'),
+                __('households.csv.address'),
+                __('households.csv.latitude'),
+                __('households.csv.longitude'),
+                __('households.csv.workers_count'),
+                __('households.csv.workers_list'),
+                __('households.csv.approved_hours'),
+                __('households.csv.quota_hours'),
+                __('households.csv.remaining_hours'),
+                __('households.csv.status'),
             ]);
 
+            $hourShort = __('households.map.hour_short');
             foreach ($data['households'] as $row) {
-                $workerNames = collect($row['workers'])->map(fn ($w) => "{$w['name']} ({$w['approved_hours']}j)")->implode('; ');
+                $workerNames = collect($row['workers'])->map(fn ($w) => "{$w['name']} ({$w['approved_hours']}{$hourShort})")->implode('; ');
                 fputcsv($out, [
                     $row['code'],
                     $row['name'],

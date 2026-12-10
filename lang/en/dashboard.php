@@ -26,6 +26,7 @@ return array (
     'new_registrants' => 'New Registrants',
     'admin' => 'Admin',
     'invoice' => 'Invoice',
+    'households_gps' => 'Household & GPS Map',
   ),
   'header' => 
   array (

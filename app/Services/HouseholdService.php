@@ -129,16 +129,16 @@ class HouseholdService
 
             if ($taskCount === 0 && $totalMinutes <= 0) {
                 $status = 'never_recorded';
-                $statusLabel = 'Belum Pernah Atlas';
+                $statusLabel = __('households.status.never_recorded');
             } elseif ($approvedHours >= $quotaHours) {
                 $status = 'quota_full';
-                $statusLabel = 'Kuota Penuh (≥ 50j)';
+                $statusLabel = __('households.status.quota_full');
             } elseif ($remainingHours <= 10) {
                 $status = 'near_limit';
-                $statusLabel = 'Mendekati Limit';
+                $statusLabel = __('households.status.near_limit');
             } else {
                 $status = 'active';
-                $statusLabel = 'Aktif • Kuota Aman';
+                $statusLabel = __('households.status.active');
             }
 
             return [
