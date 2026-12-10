@@ -39,6 +39,7 @@ class Partner extends Model
     protected $fillable = [
         'partner_role',           // worker, mitra, rekruter, main_account
         'mitra_parent_id',        // referencing the parent Mitra
+        'household_id',
         'mitra_id',               // e.g., KMK-001
         'nik',
         'npwp',
@@ -50,6 +51,13 @@ class Partner extends Model
         'whatsapp_number',
         'email',
         'full_address',
+        'province',
+        'city',
+        'district',
+        'latitude',
+        'longitude',
+        'gps_accuracy_meters',
+        'gps_captured_at',
         'country_code',
         'bank_name',
         'bank_account_number',
@@ -113,6 +121,10 @@ class Partner extends Model
         'is_vip' => 'boolean',
         'bypass_worker_bank_onboarding' => 'boolean',
         'is_tax_exempt' => 'boolean',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'gps_accuracy_meters' => 'float',
+        'gps_captured_at' => 'datetime',
     ];
 
     public static function nextMitraId(): string
@@ -353,11 +365,24 @@ class Partner extends Model
     /**
      * WNI partners (country_code null or ID) must be reminded on dashboard while NIK is empty.
      */
+    public function household(): BelongsTo
+    {
+        return $this->belongsTo(Household::class);
+    }
+
     public function needsNikReminder(): bool
     {
         $country = strtoupper(trim((string) ($this->country_code ?? '')));
         $isWni = $country === '' || $country === 'ID';
 
         return $isWni && trim((string) ($this->nik ?? '')) === '';
+    }
+
+    public function needsAddressGpsReminder(): bool
+    {
+        return trim((string) ($this->full_address ?? '')) === ''
+            || trim((string) ($this->city ?? '')) === ''
+            || $this->latitude === null
+            || $this->longitude === null;
     }
 }

@@ -65,6 +65,9 @@ class ProfileController extends Controller
                     'nik',
                     'whatsapp_number',
                     'full_address',
+                    'province',
+                    'city',
+                    'district',
                     'country_code',
                     'payment_method',
                     'airtm_username',
@@ -81,6 +84,24 @@ class ProfileController extends Controller
             }
 
             $user->partner->update($partnerData);
+
+            if (
+                isset($validated['latitude'], $validated['longitude'])
+                && $validated['latitude'] !== null
+                && $validated['longitude'] !== null
+                && ! empty($validated['city'])
+                && ! empty($validated['full_address'])
+            ) {
+                app(\App\Services\HouseholdService::class)->assignPartnerToHousehold($user->partner, [
+                    'province' => $validated['province'] ?? ($user->partner->province ?: '-'),
+                    'city' => $validated['city'],
+                    'district' => $validated['district'] ?? null,
+                    'full_address' => $validated['full_address'],
+                    'latitude' => $validated['latitude'],
+                    'longitude' => $validated['longitude'],
+                    'accuracy_meters' => $validated['gps_accuracy_meters'] ?? null,
+                ]);
+            }
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');

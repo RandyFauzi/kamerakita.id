@@ -310,6 +310,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/media/{item}', [\App\Http\Controllers\Admin\LandingBrandingController::class, 'destroyMedia'])->name('media.destroy');
     });
 
+    // GPS Household Mapping & Quota Dashboard
+    Route::prefix('admin/households')->name('admin.households.')->middleware('role:superadmin,admin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\HouseholdController::class, 'index'])->name('index');
+        Route::get('/export-csv', [\App\Http\Controllers\Admin\HouseholdController::class, 'exportCsv'])->name('export-csv');
+        Route::put('/{household}', [\App\Http\Controllers\Admin\HouseholdController::class, 'updateQuota'])->name('update');
+    });
+
     // MCP Integrations Management
     Route::prefix('admin/integrations/mcp')->name('admin.integrations.mcp.')->middleware('role:superadmin,admin,finance')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\McpConnectionController::class, 'index'])->name('index');

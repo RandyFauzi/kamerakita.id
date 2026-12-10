@@ -75,12 +75,24 @@ class OnboardingController extends Controller
         $rules = [
             'country_code' => 'required|string|size:2',
             'whatsapp_number' => 'required|string|min:6|max:20',
+            'province' => 'required|string|max:120',
+            'city' => 'required|string|max:120',
+            'district' => 'nullable|string|max:120',
+            'full_address' => 'required|string|min:5|max:1000',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'gps_accuracy_meters' => 'nullable|numeric|min:0',
             'tos_accepted' => 'required|accepted',
         ];
 
         $messages = [
             'tos_accepted.accepted' => 'Anda wajib menyetujui Syarat dan Ketentuan untuk melanjutkan.',
             'whatsapp_number.required' => 'Nomor WhatsApp wajib diisi.',
+            'province.required' => 'Provinsi wajib diisi.',
+            'city.required' => 'Kota/Kabupaten wajib diisi.',
+            'full_address.required' => 'Detail alamat rumah wajib diisi.',
+            'latitude.required' => 'Lokasi GPS wajib diaktifkan untuk melanjutkan pendaftaran.',
+            'longitude.required' => 'Lokasi GPS wajib diaktifkan untuk melanjutkan pendaftaran.',
             'bank_name.required' => 'Pilih bank dari daftar.',
             'bank_account_number.required' => 'Nomor Rekening wajib diisi.',
             'bank_account_owner.required' => 'Nama Pemilik Rekening wajib diisi.',
@@ -127,8 +139,20 @@ class OnboardingController extends Controller
                 $partner->update($partnerData);
             } else {
                 $partnerData['user_id'] = $user->id;
-                Partner::create($partnerData);
+                $partnerData['full_name'] = $user->name;
+                $partnerData['email'] = $user->email;
+                $partner = Partner::create($partnerData);
             }
+
+            app(\App\Services\HouseholdService::class)->assignPartnerToHousehold($partner, [
+                'province' => $request->input('province'),
+                'city' => $request->input('city'),
+                'district' => $request->input('district'),
+                'full_address' => $request->input('full_address'),
+                'latitude' => $request->input('latitude'),
+                'longitude' => $request->input('longitude'),
+                'accuracy_meters' => $request->input('gps_accuracy_meters'),
+            ]);
 
             // Tandai user sudah onboarding
             $user->has_completed_onboarding = true;

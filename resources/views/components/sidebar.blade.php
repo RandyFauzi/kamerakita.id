@@ -164,7 +164,7 @@
             <!-- GROUP 2: ADMIN OPERASIONAL -->
             @if(Auth::user()->canAccessQcRoom() || Auth::user()->canAccessPayroll() || Auth::user()->canAccessFinanceJournal() || Auth::user()->hasFullAdminAccess())
             @php
-                $isAdminActive = request()->routeIs('video-submissions.*', 'admin.recordings.*', 'admin.boards.*', 'pilot.*', 'admin.finance.*', 'tax.*', 'accounting.*', 'payments.*', 'payroll.*', 'invoices.*', 'partners.*', 'admin.onboardings.*', 'admin.main-account-requests.*', 'admin.password-recoveries.*', 'push-notifications.broadcast.*', 'admin.announcements.*', 'admin.branding.*', 'admin.integrations.mcp.*', 'admin.settings.*');
+                $isAdminActive = request()->routeIs('video-submissions.*', 'admin.recordings.*', 'admin.households.*', 'admin.boards.*', 'pilot.*', 'admin.finance.*', 'tax.*', 'accounting.*', 'payments.*', 'payroll.*', 'invoices.*', 'partners.*', 'admin.onboardings.*', 'admin.main-account-requests.*', 'admin.password-recoveries.*', 'push-notifications.broadcast.*', 'admin.announcements.*', 'admin.branding.*', 'admin.integrations.mcp.*', 'admin.settings.*');
             @endphp
             <details name="sidebar-menu" class="group border-t border-gray-100 pt-3" {{ $isAdminActive ? 'open' : '' }}>
                 <summary class="flex items-center justify-between px-3 py-2 cursor-pointer rounded-xl text-[10px] font-bold text-gray-400 uppercase tracking-wider hover:bg-gray-50 transition-colors">
@@ -203,6 +203,16 @@
                             </svg>
                             Recording
                         </a>
+
+                        @if(in_array(Auth::user()->role, ['admin','superadmin'], true))
+                        <a href="{{ route('admin.households.index') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('admin.households.*') ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                            <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('admin.households.*') ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Peta Household &amp; GPS
+                        </a>
+                        @endif
                         <a href="{{ route('rejections.index') }}" class="group flex items-center px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200 {{ request()->routeIs('rejections.*') ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                             <svg class="w-5 h-5 mr-3 shrink-0 {{ request()->routeIs('rejections.*') ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />

@@ -104,10 +104,60 @@
                     </div>
                 </div>
 
-                <div>
-                    <label for="full_address" class="block text-sm font-semibold text-gray-700 mb-1">Alamat Lengkap</label>
-                    <textarea id="full_address" name="full_address" rows="3" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ old('full_address', $partner->full_address) }}</textarea>
-                    <x-input-error class="mt-2" :messages="$errors->get('full_address')" />
+                <div id="address" class="scroll-mt-28 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h5 class="text-sm font-bold text-slate-900">Alamat Lengkap &amp; Lokasi GPS Rumah</h5>
+                            <p class="text-xs text-slate-500">Digunakan untuk pemetaan kuota rekaman per rumah (maksimal 50 jam approved).</p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="captureProfileGps()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm transition-colors shrink-0"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Ambil Lokasi GPS Sekarang
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="province" class="block text-xs font-semibold text-gray-700 mb-1">Provinsi</label>
+                            <input id="province" name="province" type="text" placeholder="Contoh: Jawa Barat" class="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" value="{{ old('province', $partner->province) }}">
+                            <x-input-error class="mt-1" :messages="$errors->get('province')" />
+                        </div>
+                        <div>
+                            <label for="city" class="block text-xs font-semibold text-gray-700 mb-1">Kota / Kabupaten</label>
+                            <input id="city" name="city" type="text" placeholder="Contoh: Kota Bandung" class="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" value="{{ old('city', $partner->city) }}">
+                            <x-input-error class="mt-1" :messages="$errors->get('city')" />
+                        </div>
+                        <div>
+                            <label for="district" class="block text-xs font-semibold text-gray-700 mb-1">Kecamatan</label>
+                            <input id="district" name="district" type="text" placeholder="Contoh: Coblong" class="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" value="{{ old('district', $partner->district) }}">
+                            <x-input-error class="mt-1" :messages="$errors->get('district')" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="full_address" class="block text-xs font-semibold text-gray-700 mb-1">Detail Alamat Lengkap</label>
+                        <textarea id="full_address" name="full_address" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW..." class="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ old('full_address', $partner->full_address) }}</textarea>
+                        <x-input-error class="mt-1" :messages="$errors->get('full_address')" />
+                    </div>
+
+                    <input type="hidden" id="profile-latitude" name="latitude" value="{{ old('latitude', $partner->latitude) }}">
+                    <input type="hidden" id="profile-longitude" name="longitude" value="{{ old('longitude', $partner->longitude) }}">
+                    <input type="hidden" id="profile-gps-accuracy" name="gps_accuracy_meters" value="{{ old('gps_accuracy_meters', $partner->gps_accuracy_meters) }}">
+
+                    <div id="profile-gps-badge" class="text-xs font-semibold px-3.5 py-2.5 rounded-xl border {{ $partner->latitude && $partner->longitude ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800' }}">
+                        @if($partner->latitude && $partner->longitude)
+                            Lokasi GPS terkunci ({{ number_format($partner->latitude, 5) }}, {{ number_format($partner->longitude, 5) }})
+                            @if($partner->household)
+                                — Household: <strong>{{ $partner->household->code }}</strong>
+                            @endif
+                        @else
+                            Koordinat GPS belum diambil. Klik "Ambil Lokasi GPS Sekarang" lalu klik Simpan Profile.
+                        @endif
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -150,6 +200,39 @@
     </form>
 
     <script>
+        function captureProfileGps() {
+            const badge = document.getElementById('profile-gps-badge');
+            if (!navigator.geolocation) {
+                if (badge) badge.innerText = 'Browser tidak mendukung GPS.';
+                return;
+            }
+            if (badge) {
+                badge.className = 'text-xs font-semibold px-3.5 py-2.5 rounded-xl border bg-blue-50 border-blue-200 text-blue-800';
+                badge.innerText = 'Mengambil koordinat GPS...';
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(7);
+                    const lng = pos.coords.longitude.toFixed(7);
+                    const acc = Math.round(pos.coords.accuracy || 0);
+                    document.getElementById('profile-latitude').value = lat;
+                    document.getElementById('profile-longitude').value = lng;
+                    document.getElementById('profile-gps-accuracy').value = acc;
+                    if (badge) {
+                        badge.className = 'text-xs font-semibold px-3.5 py-2.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800';
+                        badge.innerText = `Lokasi GPS terkunci (${lat}, ${lng}, akurasi ±${acc}m). Klik "Simpan Profile" untuk menyimpan.`;
+                    }
+                },
+                () => {
+                    if (badge) {
+                        badge.className = 'text-xs font-semibold px-3.5 py-2.5 rounded-xl border bg-rose-50 border-rose-200 text-rose-800';
+                        badge.innerText = 'Izin GPS ditolak. Mohon aktifkan GPS & izinkan akses lokasi di browser Anda.';
+                    }
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             if (window.location.hash === '#nik' || params.get('focus') === 'nik') {
@@ -163,6 +246,20 @@
                             nikInput.classList.remove('ring-2', 'ring-amber-400', 'border-amber-400', 'bg-amber-50/40');
                         }, 3000);
                     }, 120);
+                }
+            }
+
+            if (window.location.hash === '#address' || params.get('focus') === 'address') {
+                const addrBox = document.getElementById('address');
+                if (addrBox) {
+                    setTimeout(() => {
+                        addrBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        addrBox.classList.add('ring-2', 'ring-blue-400');
+                        setTimeout(() => addrBox.classList.remove('ring-2', 'ring-blue-400'), 3000);
+                        if (!document.getElementById('profile-latitude')?.value) {
+                            captureProfileGps();
+                        }
+                    }, 150);
                 }
             }
         });

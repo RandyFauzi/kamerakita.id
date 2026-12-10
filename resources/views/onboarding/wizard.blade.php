@@ -49,11 +49,12 @@
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-4"></div>
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-5"></div>
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-6"></div>
+                    <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-7"></div>
                 </div>
             </div>
             
             <div class="flex items-center gap-4 text-right">
-                <span class="text-sm font-bold text-slate-400" id="step-counter">1/6</span>
+                <span class="text-sm font-bold text-slate-400" id="step-counter">1/7</span>
                 <form method="POST" action="{{ route('logout') }}" class="inline m-0 p-0">
                     @csrf
                     <button type="submit" class="flex items-center justify-center w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-600 transition-colors" title="Logout">
@@ -299,8 +300,62 @@
                     </div>
                 </div>
 
-                <!-- SCREEN 6: Persetujuan (Consent) -->
+                <!-- SCREEN 6: Detail Alamat & Lokasi GPS (Wajib) -->
                 <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-6">
+                    <div class="mb-6 mt-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 mb-2">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Verifikasi Lokasi Rumah
+                        </span>
+                        <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Alamat &amp; Lokasi GPS</h2>
+                        <p class="text-sm text-slate-500">Isi detail alamat rumah Anda dan aktifkan GPS untuk pemetaan kuota rekaman per rumah.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">Provinsi <span class="text-rose-500">*</span></label>
+                                <input type="text" name="province" id="input-province" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Contoh: Jawa Barat" value="{{ old('province', $partner->province ?? '') }}">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">Kota / Kabupaten <span class="text-rose-500">*</span></label>
+                                <input type="text" name="city" id="input-city" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Contoh: Kota Bandung" value="{{ old('city', $partner->city ?? '') }}">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Kecamatan <span class="text-slate-400 font-normal">(opsional)</span></label>
+                            <input type="text" name="district" id="input-district" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Contoh: Coblong" value="{{ old('district', $partner->district ?? '') }}">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Detail Alamat Rumah <span class="text-rose-500">*</span></label>
+                            <textarea name="full_address" id="input-address" rows="3" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nama jalan, nomor rumah, RT/RW, patokan...">{{ old('full_address', $partner->full_address ?? '') }}</textarea>
+                        </div>
+
+                        <input type="hidden" name="latitude" id="input-latitude" value="{{ old('latitude', $partner->latitude ?? '') }}">
+                        <input type="hidden" name="longitude" id="input-longitude" value="{{ old('longitude', $partner->longitude ?? '') }}">
+                        <input type="hidden" name="gps_accuracy_meters" id="input-gps-accuracy" value="{{ old('gps_accuracy_meters', $partner->gps_accuracy_meters ?? '') }}">
+
+                        <div id="gps-status-card" class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Status GPS (Wajib Aktif)</div>
+                                    <div id="gps-status-text" class="text-sm font-bold text-slate-800 mt-0.5">Menunggu izin lokasi GPS...</div>
+                                </div>
+                                <button type="button" onclick="captureWizardGps(true)" class="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-sm transition-colors">
+                                    Aktifkan GPS
+                                </button>
+                            </div>
+                            <p id="gps-help-text" class="text-xs text-slate-500 leading-relaxed">
+                                Pastikan GPS HP/browser aktif dan izinkan akses lokasi saat diminta. Titik koordinat dikirim otomatis di latar belakang.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCREEN 7: Persetujuan (Consent) -->
+                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-7">
                     <div class="mb-8 mt-4 text-center">
                         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -367,8 +422,47 @@
 
     <script>
         let currentStep = 0;
-        const totalSteps = 6;
+        const totalSteps = 7;
         let isAnimating = false;
+
+        function captureWizardGps(forceAlert = false) {
+            const statusEl = document.getElementById('gps-status-text');
+            const helpEl = document.getElementById('gps-help-text');
+            const cardEl = document.getElementById('gps-status-card');
+
+            if (!navigator.geolocation) {
+                if (statusEl) statusEl.innerText = 'Browser tidak mendukung GPS.';
+                if (cardEl) cardEl.className = 'p-4 rounded-2xl border border-rose-200 bg-rose-50 space-y-2.5';
+                return;
+            }
+
+            if (statusEl) statusEl.innerText = 'Mengambil koordinat GPS akurat...';
+            if (cardEl) cardEl.className = 'p-4 rounded-2xl border border-blue-200 bg-blue-50/70 space-y-2.5';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(7);
+                    const lng = pos.coords.longitude.toFixed(7);
+                    const acc = Math.round(pos.coords.accuracy || 0);
+                    document.getElementById('input-latitude').value = lat;
+                    document.getElementById('input-longitude').value = lng;
+                    document.getElementById('input-gps-accuracy').value = acc;
+
+                    if (statusEl) statusEl.innerText = `Lokasi GPS terkunci (Akurasi ±${acc}m)`;
+                    if (helpEl) helpEl.innerText = `Koordinat tersimpan di latar belakang (${lat}, ${lng}).`;
+                    if (cardEl) cardEl.className = 'p-4 rounded-2xl border border-emerald-200 bg-emerald-50 space-y-2.5';
+                },
+                (err) => {
+                    if (statusEl) statusEl.innerText = 'Izin GPS ditolak atau tidak tersedia.';
+                    if (helpEl) helpEl.innerText = 'Mohon nyalakan GPS perangkat dan pilih "Izinkan / Allow" akses lokasi pada browser, lalu klik Aktifkan GPS.';
+                    if (cardEl) cardEl.className = 'p-4 rounded-2xl border border-rose-200 bg-rose-50 space-y-2.5';
+                    if (forceAlert) {
+                        alert('GPS wajib diaktifkan untuk melanjutkan pendaftaran. Silakan izinkan akses lokasi di browser Anda.');
+                    }
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+        }
 
         function navigate(direction) {
             if (isAnimating) return;
@@ -395,6 +489,25 @@
                     const container = document.getElementById('screen-5');
                     container.classList.add('animate-[shake_0.5s_ease-in-out]');
                     setTimeout(() => container.classList.remove('animate-[shake_0.5s_ease-in-out]'), 500);
+                    return;
+                }
+            }
+
+            // Validate Screen 6 (Address + Mandatory GPS) before going to 7
+            if (currentStep === 6 && direction === 1) {
+                const prov = document.getElementById('input-province').value.trim();
+                const city = document.getElementById('input-city').value.trim();
+                const addr = document.getElementById('input-address').value.trim();
+                const lat = document.getElementById('input-latitude').value.trim();
+                const lng = document.getElementById('input-longitude').value.trim();
+
+                if (!prov || !city || !addr || !lat || !lng) {
+                    const container = document.getElementById('screen-6');
+                    container.classList.add('animate-[shake_0.5s_ease-in-out]');
+                    setTimeout(() => container.classList.remove('animate-[shake_0.5s_ease-in-out]'), 500);
+                    if (!lat || !lng) {
+                        captureWizardGps(true);
+                    }
                     return;
                 }
             }
@@ -428,6 +541,10 @@
                 
                 updateUI(newStep);
                 currentStep = newStep;
+
+                if (newStep === 6 && (!document.getElementById('input-latitude').value || !document.getElementById('input-longitude').value)) {
+                    captureWizardGps(false);
+                }
                 
                 setTimeout(() => { 
                     isAnimating = false; 

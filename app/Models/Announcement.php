@@ -52,6 +52,7 @@ class Announcement extends Model
     public const CONDITIONS = [
         'none' => 'Tanpa Syarat Khusus (Semua Target)',
         'missing_nik_wni' => 'Hanya WNI yang Belum Mengisi NIK',
+        'missing_address_gps' => 'Hanya Partner yang Belum Mengisi Alamat & GPS',
     ];
 
     protected $fillable = [
@@ -128,11 +129,20 @@ class Announcement extends Model
 
     public function matchesCondition(User $user): bool
     {
-        if (($this->condition_type ?? 'none') === 'missing_nik_wni') {
+        $condition = $this->condition_type ?? 'none';
+
+        if ($condition === 'missing_nik_wni') {
             return $user->partner !== null
                 && ! $user->hasFullAdminAccess()
                 && ! in_array($user->role, ['finance', 'hr', 'accountant', 'accountant_tax'], true)
                 && $user->partner->needsNikReminder();
+        }
+
+        if ($condition === 'missing_address_gps') {
+            return $user->partner !== null
+                && ! $user->hasFullAdminAccess()
+                && ! in_array($user->role, ['finance', 'hr', 'accountant', 'accountant_tax'], true)
+                && $user->partner->needsAddressGpsReminder();
         }
 
         return true;
