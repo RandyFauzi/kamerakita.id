@@ -511,6 +511,7 @@
                                             <option value="">Semua</option>
                                             <option value="worker" {{ $role == 'worker' ? 'selected' : '' }}>Worker</option>
                                             <option value="mitra" {{ $role == 'mitra' ? 'selected' : '' }}>Mitra</option>
+                                            <option value="business_owner" {{ $role == 'business_owner' ? 'selected' : '' }}>Business Owner</option>
                                             @if(app(\App\Services\MainAccountMode::class)->enabled())
                                                 <option value="main_account" {{ $role == 'main_account' ? 'selected' : '' }}>Main Account</option>
                                             @endif
