@@ -204,7 +204,7 @@ class OnboardingController extends Controller
 
         $data = $request->validate([
             'whatsapp_number' => ['required', 'string', 'min:6', 'max:20'],
-            'nik' => ['required', 'string', 'digits:16'],
+            'nik' => ['nullable', 'string', 'digits:16'],
             'npwp' => ['nullable', 'string', 'max:32'],
             'business_name' => ['required', 'string', 'max:255'],
             'business_category' => ['required', 'string', 'in:' . implode(',', array_keys(\App\Models\Business::CATEGORIES))],
@@ -270,8 +270,8 @@ class OnboardingController extends Controller
                 'project_track' => Partner::TRACK_COMMERCIAL,
                 'business_id' => $business->id,
                 'whatsapp_number' => $normalizedPhone,
-                'nik' => $data['nik'],
-                'npwp' => $data['npwp'] ?? null,
+                'nik' => ! empty($data['nik']) ? $data['nik'] : $partner->nik,
+                'npwp' => ! empty($data['npwp']) ? $data['npwp'] : $partner->npwp,
                 'country_code' => 'ID',
                 'payment_method' => 'bank_transfer',
                 'bank_name' => $data['bank_name'],

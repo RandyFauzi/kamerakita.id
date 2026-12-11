@@ -279,19 +279,6 @@
                                 <input type="tel" name="whatsapp_number" id="input-wa" class="flex-1 block w-full border-0 p-3.5 text-slate-900 font-medium focus:ring-0 outline-none" placeholder="81234567890" value="{{ old('whatsapp_number', $partner->whatsapp_number ?? '') }}" required>
                             </div>
                         </div>
-
-                        @if($isBusinessOwner)
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-bold text-slate-700 mb-2">NIK KTP Owner (16 Digit) <span class="text-rose-500">*</span></label>
-                                <input type="text" name="nik" id="input-nik" maxlength="16" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="16 digit NIK" value="{{ old('nik', $partner->nik ?? '') }}" required>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-bold text-slate-700 mb-2">NPWP <span class="text-slate-400 font-normal">(opsional)</span></label>
-                                <input type="text" name="npwp" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nomor NPWP" value="{{ old('npwp', $partner->npwp ?? '') }}">
-                            </div>
-                        </div>
-                        @endif
                         
                         <!-- Bank Info (Indonesia) -->
                         <div id="indonesia-payment" class="space-y-4">
@@ -603,11 +590,6 @@
                 } else {
                     const airtm = document.getElementById('input-airtm').value;
                     if(!airtm) isValid = false;
-                }
-
-                const nikEl = document.getElementById('input-nik');
-                if (nikEl && !/^\d{16}$/.test(nikEl.value.trim())) {
-                    isValid = false;
                 }
                 
                 if(!isValid) {
