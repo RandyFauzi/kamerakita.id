@@ -121,7 +121,7 @@ class BusinessOwnerController extends Controller
 
         $worker->update([
             'status' => $worker->status === Partner::STATUS_ACTIVE
-                ? Partner::STATUS_INACTIVE
+                ? Partner::STATUS_SUSPENDED
                 : Partner::STATUS_ACTIVE,
         ]);
 
