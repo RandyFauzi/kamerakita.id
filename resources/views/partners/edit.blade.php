@@ -115,6 +115,7 @@
                                                 <select name="partner_role" id="partner_role" x-model="role" required class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                                     <option value="worker" {{ $partner->partner_role === 'worker' ? 'selected' : '' }}>Worker (Perekam Video)</option>
                                                     <option value="mitra" {{ $partner->partner_role === 'mitra' ? 'selected' : '' }}>Vendor / Mitra</option>
+                                                    <option value="business_owner" {{ $partner->partner_role === 'business_owner' ? 'selected' : '' }}>Business Owner (Commercial)</option>
                                                     @if(app(\App\Services\MainAccountMode::class)->enabled() || $partner->partner_role === 'main_account')
                                                         <option value="main_account" {{ $partner->partner_role === 'main_account' ? 'selected' : '' }}>Main Account (Akun Induk Multi-Kontributor)</option>
                                                     @endif

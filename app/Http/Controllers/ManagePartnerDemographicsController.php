@@ -239,6 +239,10 @@ class ManagePartnerDemographicsController extends Controller
             $user->role = $validated['partner_role'];
             $user->email_verified_at = $user->email_verified_at ?: now();
 
+            if ($validated['partner_role'] === Partner::ROLE_BUSINESS_OWNER && empty($partner->business_id)) {
+                $user->has_completed_onboarding = false;
+            }
+
             if ($password) {
                 $user->password = Hash::make($password);
             }
@@ -247,6 +251,9 @@ class ManagePartnerDemographicsController extends Controller
 
             $partner->update([
                 ...$validated,
+                'project_track' => $validated['partner_role'] === Partner::ROLE_BUSINESS_OWNER
+                    ? Partner::TRACK_COMMERCIAL
+                    : ($partner->project_track ?: Partner::TRACK_HOUSEHOLD),
                 'tax_entity_type' => $validated['tax_entity_type'] ?? ($partner->tax_entity_type ?: 'orang_pribadi'),
                 'ptkp_status' => $validated['ptkp_status'] ?? ($partner->ptkp_status ?: 'TK/0'),
                 'is_tax_exempt' => $request->has('is_tax_exempt') ? $request->boolean('is_tax_exempt') : $partner->is_tax_exempt,

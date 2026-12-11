@@ -616,6 +616,8 @@
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 uppercase font-mono text-xs">
                                             @if($partner->partner_role === 'main_account')
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 font-bold">Main Account</span>
+                                            @elseif($partner->partner_role === 'business_owner')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">Business Owner</span>
                                             @elseif($partner->partner_role === 'mitra')
                                                 Mitra
                                             @elseif($partner->partner_role === 'rekruter')
