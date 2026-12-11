@@ -72,33 +72,33 @@
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="px-6 pt-3">
-                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 text-center">
-                    {{ session('success') }}
-                </div>
-            </div>
-        @endif
-
-        @if($errors->any() || session('error'))
-            <div class="px-6 pt-3">
-                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
-                    <div class="font-bold mb-1">Gagal menyimpan data onboarding:</div>
-                    <ul class="list-disc pl-4 space-y-0.5">
-                        @if(session('error'))
-                            <li>{{ session('error') }}</li>
-                        @endif
-                        @foreach($errors->all() as $err)
-                            <li>{{ $err }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
-        @endif
-
         <!-- Scrollable Content Area -->
-        <div class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative" id="content-area">
-            <form action="{{ $isBusinessOwner ? route('onboarding.business.save') : route('onboarding.save') }}" method="POST" id="onboarding-form" class="h-full relative flex flex-col justify-center">
+        <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar relative" id="content-area">
+            @if(session('success'))
+                <div class="px-5 sm:px-10 pt-2">
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 text-center">
+                        {{ session('success') }}
+                    </div>
+                </div>
+            @endif
+
+            @if($errors->any() || session('error'))
+                <div class="px-5 sm:px-10 pt-2">
+                    <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                        <div class="font-bold mb-1">Gagal menyimpan data onboarding:</div>
+                        <ul class="list-disc pl-4 space-y-0.5">
+                            @if(session('error'))
+                                <li>{{ session('error') }}</li>
+                            @endif
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            <form action="{{ $isBusinessOwner ? route('onboarding.business.save') : route('onboarding.save') }}" method="POST" id="onboarding-form" class="min-h-full relative flex flex-col">
                 @csrf
 
                 <!-- SCREEN 0: Welcome Screen -->
@@ -213,7 +213,7 @@
                 </div>
 
                 <!-- SCREEN 4: SOP Penolakan -->
-                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-4">
+                <div class="step-screen my-auto w-full px-5 sm:px-10 pb-8 hidden" id="screen-4">
                     <div class="text-center mb-6 mt-10">
                         <h2 class="text-2xl font-extrabold text-slate-900 mb-2">Kriteria Penolakan</h2>
                         <p class="text-sm text-slate-500">Video langsung DITOLAK jika memenuhi kriteria ini.</p>
@@ -248,7 +248,7 @@
                 </div>
 
                 <!-- SCREEN 5: Data Pembayaran -->
-                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-5">
+                <div class="step-screen my-auto w-full px-5 sm:px-10 pb-8 hidden" id="screen-5">
                     <div class="mb-8 mt-4 text-center">
                         <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Profil Data</h2>
                         <p class="text-sm text-slate-500">Lengkapi data untuk keperluan komunikasi dan pencairan honor (Payroll).</p>
@@ -331,7 +331,7 @@
                 </div>
 
                 <!-- SCREEN 6: Detail Alamat & Lokasi GPS (Wajib) -->
-                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-6">
+                <div class="step-screen my-auto w-full px-5 sm:px-10 pb-8 hidden" id="screen-6">
                     <div class="mb-6 mt-2">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 mb-2">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -386,7 +386,7 @@
 
                 @if($isBusinessOwner)
                 <!-- SCREEN 7 (Business Owner only): Detail Usaha & Grup Aktivitas -->
-                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-7">
+                <div class="step-screen my-auto w-full px-5 sm:px-10 pb-8 hidden" id="screen-7">
                     <div class="mb-6 mt-2">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 mb-2">
                             Commercial Track • Paket Rp 80.000/jam
@@ -447,7 +447,7 @@
                 @endif
 
                 <!-- FINAL SCREEN: Persetujuan (Consent) -->
-                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-{{ $isBusinessOwner ? 8 : 7 }}">
+                <div class="step-screen my-auto w-full px-5 sm:px-10 pb-8 hidden" id="screen-{{ $isBusinessOwner ? 8 : 7 }}">
                     <div class="mb-8 mt-4 text-center">
                         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -859,7 +859,7 @@
     
     <!-- Watermark -->
     <x-account-pov-banner variant="floating" />
-    <div class="fixed bottom-4 right-5 z-50 opacity-60 hover:opacity-100 transition-all duration-300 animate-float group cursor-default">
+    <div class="hidden sm:block fixed bottom-4 right-5 z-50 opacity-60 hover:opacity-100 transition-all duration-300 animate-float group cursor-default">
         <p class="text-[10px] sm:text-xs font-bold text-slate-400 tracking-wide uppercase group-hover:text-blue-700 transition-colors duration-300">
             KameraKita AI 
             <span class="font-normal normal-case group-hover:text-slate-900 transition-colors duration-300">powered by</span> 
