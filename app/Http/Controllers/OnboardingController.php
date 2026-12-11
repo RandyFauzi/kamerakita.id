@@ -18,7 +18,7 @@ class OnboardingController extends Controller
         
         $partner = Partner::where('user_id', $user->id)->first();
         if ($partner && $partner->isBusinessOwner()) {
-            return view('onboarding.business', compact('partner'));
+            return view('onboarding.wizard', compact('partner'));
         }
 
         $mitra = $partner?->effectiveTeamParent();

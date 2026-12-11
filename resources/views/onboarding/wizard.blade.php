@@ -31,6 +31,9 @@
 
     <!-- App Container: Full Screen Mobile & Wide Desktop -->
     <div class="w-full h-[100dvh] sm:h-auto sm:min-h-screen sm:max-w-2xl relative flex flex-col overflow-hidden">
+        @php
+            $isBusinessOwner = isset($partner) && $partner && $partner->isBusinessOwner();
+        @endphp
         
         <!-- Top Navigation Bar (Fixed at top inside container) -->
         <div class="px-6 py-6 sm:py-8 flex items-center justify-between bg-white z-10 shrink-0 hidden opacity-0 transition-opacity duration-300" id="top-nav">
@@ -50,11 +53,14 @@
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-5"></div>
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-6"></div>
                     <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-7"></div>
+                    @if($isBusinessOwner)
+                        <div class="h-2 rounded-full flex-1 bg-slate-200 transition-colors" id="prog-8"></div>
+                    @endif
                 </div>
             </div>
             
             <div class="flex items-center gap-4 text-right">
-                <span class="text-sm font-bold text-slate-400" id="step-counter">1/7</span>
+                <span class="text-sm font-bold text-slate-400" id="step-counter">1/{{ $isBusinessOwner ? 8 : 7 }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="inline m-0 p-0">
                     @csrf
                     <button type="submit" class="flex items-center justify-center w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-600 transition-colors" title="Logout">
@@ -92,7 +98,7 @@
 
         <!-- Scrollable Content Area -->
         <div class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative" id="content-area">
-            <form action="{{ route('onboarding.save') }}" method="POST" id="onboarding-form" class="h-full relative flex flex-col justify-center">
+            <form action="{{ $isBusinessOwner ? route('onboarding.business.save') : route('onboarding.save') }}" method="POST" id="onboarding-form" class="h-full relative flex flex-col justify-center">
                 @csrf
 
                 <!-- SCREEN 0: Welcome Screen -->
@@ -273,6 +279,19 @@
                                 <input type="tel" name="whatsapp_number" id="input-wa" class="flex-1 block w-full border-0 p-3.5 text-slate-900 font-medium focus:ring-0 outline-none" placeholder="81234567890" value="{{ old('whatsapp_number', $partner->whatsapp_number ?? '') }}" required>
                             </div>
                         </div>
+
+                        @if($isBusinessOwner)
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">NIK KTP Owner (16 Digit) <span class="text-rose-500">*</span></label>
+                                <input type="text" name="nik" id="input-nik" maxlength="16" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="16 digit NIK" value="{{ old('nik', $partner->nik ?? '') }}" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">NPWP <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <input type="text" name="npwp" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nomor NPWP" value="{{ old('npwp', $partner->npwp ?? '') }}">
+                            </div>
+                        </div>
+                        @endif
                         
                         <!-- Bank Info (Indonesia) -->
                         <div id="indonesia-payment" class="space-y-4">
@@ -329,10 +348,10 @@
                     <div class="mb-6 mt-2">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 mb-2">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            Verifikasi Lokasi Rumah
+                            {{ $isBusinessOwner ? 'Verifikasi Lokasi Usaha' : 'Verifikasi Lokasi Rumah' }}
                         </span>
-                        <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Alamat &amp; Lokasi GPS</h2>
-                        <p class="text-sm text-slate-500">Isi detail alamat rumah Anda dan aktifkan GPS untuk pemetaan kuota rekaman per rumah.</p>
+                        <h2 class="text-3xl font-extrabold text-slate-900 mb-2">{{ $isBusinessOwner ? 'Alamat & Lokasi GPS Usaha' : 'Alamat & Lokasi GPS' }}</h2>
+                        <p class="text-sm text-slate-500">{{ $isBusinessOwner ? 'Isi detail alamat tempat usaha Anda dan aktifkan GPS untuk verifikasi lokasi komersil.' : 'Isi detail alamat rumah Anda dan aktifkan GPS untuk pemetaan kuota rekaman per rumah.' }}</p>
                     </div>
 
                     <div class="space-y-4">
@@ -353,8 +372,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Detail Alamat Rumah <span class="text-rose-500">*</span></label>
-                            <textarea name="full_address" id="input-address" rows="3" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nama jalan, nomor rumah, RT/RW, patokan...">{{ old('full_address', $partner->full_address ?? '') }}</textarea>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">{{ $isBusinessOwner ? 'Detail Alamat Tempat Usaha' : 'Detail Alamat Rumah' }} <span class="text-rose-500">*</span></label>
+                            <textarea name="full_address" id="input-address" rows="3" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nama jalan, nomor bangunan, RT/RW, patokan...">{{ old('full_address', $partner->full_address ?? '') }}</textarea>
                         </div>
 
                         <input type="hidden" name="latitude" id="input-latitude" value="{{ old('latitude', $partner->latitude ?? '') }}">
@@ -378,8 +397,70 @@
                     </div>
                 </div>
 
-                <!-- SCREEN 7: Persetujuan (Consent) -->
+                @if($isBusinessOwner)
+                <!-- SCREEN 7 (Business Owner only): Detail Usaha & Grup Aktivitas -->
                 <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-7">
+                    <div class="mb-6 mt-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 mb-2">
+                            Commercial Track • Paket Rp 80.000/jam
+                        </span>
+                        <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Detail Usaha</h2>
+                        <p class="text-sm text-slate-500">Lengkapi profil tempat usaha Anda agar langsung aktif dan siap merekrut kontributor komersil.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama Tempat Usaha / Bisnis <span class="text-rose-500">*</span></label>
+                            <input type="text" name="business_name" id="input-business-name" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Contoh: Kopi Senja Banjarmasin" value="{{ old('business_name') }}">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">Kategori Bisnis <span class="text-rose-500">*</span></label>
+                                <select name="business_category" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none">
+                                    @foreach(\App\Models\Business::CATEGORIES as $key => $label)
+                                        <option value="{{ $key }}" @selected(old('business_category') === $key)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">Bentuk Badan Usaha <span class="text-rose-500">*</span></label>
+                                <select name="legal_entity_type" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none">
+                                    @foreach(\App\Models\Business::LEGAL_ENTITIES as $key => $label)
+                                        <option value="{{ $key }}" @selected(old('legal_entity_type', 'perorangan') === $key)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">NIB / Izin <span class="text-slate-400 font-normal">(opsional)</span></label>
+                                <input type="text" name="nib_number" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="Nomor NIB" value="{{ old('nib_number') }}">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1.5">Jam Operasional</label>
+                                <input type="text" name="operating_hours" class="w-full p-3.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 font-medium shadow-sm outline-none" placeholder="08:00 - 22:00" value="{{ old('operating_hours', '08:00 - 22:00') }}">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Grup Aktivitas yang Tersedia <span class="text-rose-500">*</span></label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                @foreach(\App\Models\Business::ACTIVITY_GROUPS as $gKey => $gLabel)
+                                    <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-400 cursor-pointer bg-slate-50/60">
+                                        <input type="checkbox" name="allowed_activity_groups[]" value="{{ $gKey }}" @checked(in_array($gKey, old('allowed_activity_groups', []))) class="biz-activity-cb rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="text-xs font-semibold text-slate-700">{{ $gLabel }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                <!-- FINAL SCREEN: Persetujuan (Consent) -->
+                <div class="step-screen w-full px-6 sm:px-10 pb-10 hidden" id="screen-{{ $isBusinessOwner ? 8 : 7 }}">
                     <div class="mb-8 mt-4 text-center">
                         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -387,7 +468,7 @@
                             </svg>
                         </div>
                         <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Satu Langkah Lagi</h2>
-                        <p class="text-sm text-slate-500">Konfirmasi persetujuan keamanan data (NDA) sebelum bekerja.</p>
+                        <p class="text-sm text-slate-500">{{ $isBusinessOwner ? 'Konfirmasi Izin Lokasi Tertulis (Site Permission) & NDA sebelum mengaktifkan bisnis.' : 'Konfirmasi persetujuan keamanan data (NDA) sebelum bekerja.' }}</p>
                     </div>
 
                     <div class="space-y-4">
@@ -416,8 +497,22 @@
                             <p class="text-xs text-red-800 font-medium leading-relaxed">Pelanggaran kebocoran data (NDA) akan ditindaklanjuti secara hukum.</p>
                         </div>
 
+                        @if($isBusinessOwner)
+                        <div class="border-2 border-indigo-200 rounded-2xl p-1 transition-colors bg-indigo-50/30">
+                            <label class="flex items-start p-3 cursor-pointer w-full">
+                                <div class="relative flex items-center justify-center w-6 h-6 mr-4 shrink-0 mt-0.5">
+                                    <input type="checkbox" name="site_permission_accepted" id="site_permission_accepted" value="1" class="peer appearance-none w-6 h-6 border-2 border-indigo-300 rounded bg-white checked:bg-indigo-600 checked:border-indigo-600 transition-colors cursor-pointer">
+                                    <svg class="absolute w-4 h-4 text-white pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-700 leading-relaxed select-none">
+                                    Saya memberikan <b>Izin Lokasi Tertulis (Site Permission)</b> untuk perekaman komersil sesuai Addendum 1618 Robotics (1 Akun = 1 HP = 1 Worker, maks 10x rekaman/aktivitas @ 20 menit, semua orang di frame 18+).
+                                </span>
+                            </label>
+                        </div>
+                        @endif
+
                         <!-- Checkbox Agreement -->
-                        <div class="mt-6 border-2 border-slate-200 rounded-2xl p-1 transition-colors group cursor-pointer" id="agreement-container">
+                        <div class="mt-4 border-2 border-slate-200 rounded-2xl p-1 transition-colors group cursor-pointer" id="agreement-container">
                             <label class="flex items-center p-3 cursor-pointer w-full">
                                 <div class="relative flex items-center justify-center w-6 h-6 mr-4 shrink-0">
                                     <input type="checkbox" name="tos_accepted" id="tos_accepted" value="1" class="peer appearance-none w-6 h-6 border-2 border-slate-300 rounded bg-white checked:bg-blue-600 checked:border-blue-600 transition-colors cursor-pointer">
@@ -446,7 +541,8 @@
 
     <script>
         let currentStep = 0;
-        const totalSteps = 7;
+        const isBusinessOwner = {{ $isBusinessOwner ? 'true' : 'false' }};
+        const totalSteps = {{ $isBusinessOwner ? 8 : 7 }};
         let isAnimating = false;
 
         function captureWizardGps(forceAlert = false) {
@@ -532,6 +628,18 @@
                     if (!lat || !lng) {
                         captureWizardGps(true);
                     }
+                    return;
+                }
+            }
+
+            // Validate Screen 7 (Business Detail) for Business Owner before going to 8
+            if (isBusinessOwner && currentStep === 7 && direction === 1) {
+                const bizName = document.getElementById('input-business-name')?.value.trim() || '';
+                const checkedGroups = document.querySelectorAll('.biz-activity-cb:checked').length;
+                if (!bizName || checkedGroups === 0) {
+                    const container = document.getElementById('screen-7');
+                    container.classList.add('animate-[shake_0.5s_ease-in-out]');
+                    setTimeout(() => container.classList.remove('animate-[shake_0.5s_ease-in-out]'), 500);
                     return;
                 }
             }
@@ -695,22 +803,31 @@
         document.getElementById('input-country').dispatchEvent(new Event('change'));
 
         const checkbox = document.getElementById('tos_accepted');
+        const sitePermCheckbox = document.getElementById('site_permission_accepted');
         const submitBtn = document.getElementById('btn-submit');
         const agreeContainer = document.getElementById('agreement-container');
 
-        checkbox.addEventListener('change', function() {
-            submitBtn.disabled = !this.checked;
-            if(this.checked) {
+        function syncSubmitAgreement() {
+            const tosOk = checkbox.checked;
+            const siteOk = !sitePermCheckbox || sitePermCheckbox.checked;
+            submitBtn.disabled = !(tosOk && siteOk);
+            if (tosOk) {
                 agreeContainer.classList.replace('border-slate-200', 'border-blue-500');
                 agreeContainer.classList.add('bg-blue-50/50');
             } else {
                 agreeContainer.classList.replace('border-blue-500', 'border-slate-200');
                 agreeContainer.classList.remove('bg-blue-50/50');
             }
-        });
+        }
+
+        checkbox.addEventListener('change', syncSubmitAgreement);
+        if (sitePermCheckbox) {
+            sitePermCheckbox.addEventListener('change', syncSubmitAgreement);
+        }
 
         document.getElementById('onboarding-form').addEventListener('submit', function() {
-            if(checkbox.checked) {
+            const siteOk = !sitePermCheckbox || sitePermCheckbox.checked;
+            if (checkbox.checked && siteOk) {
                 submitBtn.innerHTML = 'Memproses...';
                 submitBtn.disabled = true;
             }
@@ -721,8 +838,10 @@
                 let errorStep = 5;
                 @if($errors->hasAny(['province', 'city', 'district', 'full_address', 'latitude', 'longitude']))
                     errorStep = 6;
-                @elseif($errors->hasAny(['tos_accepted', 'error']))
+                @elseif($isBusinessOwner && $errors->hasAny(['business_name', 'business_category', 'legal_entity_type', 'nib_number', 'operating_hours', 'allowed_activity_groups']))
                     errorStep = 7;
+                @elseif($errors->hasAny(['tos_accepted', 'site_permission_accepted', 'error']))
+                    errorStep = {{ $isBusinessOwner ? 8 : 7 }};
                 @endif
                 document.getElementById('screen-0').classList.add('hidden', 'opacity-0');
                 const targetScreen = document.getElementById(`screen-${errorStep}`);

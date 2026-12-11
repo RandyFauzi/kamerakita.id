@@ -31,7 +31,7 @@ class BusinessOwnerCommercialTest extends TestCase
         $this->actingAs($user)
             ->get(route('onboarding.start'))
             ->assertOk()
-            ->assertSee('Onboarding Business Owner');
+            ->assertSee('Detail Usaha');
 
         // Submit full Business Owner onboarding
         $this->actingAs($user)
@@ -246,7 +246,7 @@ class BusinessOwnerCommercialTest extends TestCase
         $this->actingAs($user)
             ->get(route('onboarding.start'))
             ->assertOk()
-            ->assertSee('Onboarding Business Owner')
+            ->assertSee('Detail Usaha')
             ->assertSee('Pendaftaran akun berhasil!');
 
         $this->actingAs($user)
