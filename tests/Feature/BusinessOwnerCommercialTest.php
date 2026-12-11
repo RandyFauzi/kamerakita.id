@@ -204,6 +204,11 @@ class BusinessOwnerCommercialTest extends TestCase
         ]);
 
         $this->actingAs($mitraUser)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Bisnis &amp; Kontributor Komersil Binaan Anda', false);
+
+        $this->actingAs($mitraUser)
             ->get(route('vendor.businesses.index'))
             ->assertOk()
             ->assertSee('Konveksi Berkah')

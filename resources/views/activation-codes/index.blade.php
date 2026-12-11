@@ -100,7 +100,9 @@
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @forelse($codes as $code)
-                                    @php($isCommercial = $code->isCommercialBusinessOwner())
+                                    @php
+                                        $isCommercial = $code->isCommercialBusinessOwner();
+                                    @endphp
                                     <tr class="hover:bg-gray-50/50 transition">
                                         <td class="px-6 py-4 font-mono font-bold text-gray-900">
                                             {{ $code->code }}

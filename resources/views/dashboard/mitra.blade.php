@@ -8,7 +8,9 @@
     <div class="space-y-4 sm:space-y-6" x-data="{ showBanner: true }">
 
         @if($partner->isMitra() && isset($mitraBusinessesData))
-            @php($bizSummary = $mitraBusinessesData['summary'])
+            @php
+                $bizSummary = $mitraBusinessesData['summary'];
+            @endphp
             <div class="bg-gradient-to-r from-indigo-600 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 border border-white/20">Commercial Track • Paket Rp 90.000/jam</span>
