@@ -604,6 +604,11 @@
                     const airtm = document.getElementById('input-airtm').value;
                     if(!airtm) isValid = false;
                 }
+
+                const nikEl = document.getElementById('input-nik');
+                if (nikEl && !/^\d{16}$/.test(nikEl.value.trim())) {
+                    isValid = false;
+                }
                 
                 if(!isValid) {
                     const container = document.getElementById('screen-5');
@@ -848,7 +853,7 @@
                 targetScreen.classList.remove('hidden', 'opacity-0', 'translate-x-8', '-translate-x-8');
                 targetScreen.classList.add('opacity-100', 'translate-x-0');
                 currentStep = errorStep;
-                updateUIState(errorStep);
+                updateUI(errorStep);
             });
         @endif
 

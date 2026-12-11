@@ -198,6 +198,10 @@ class OnboardingController extends Controller
             abort(403);
         }
 
+        $request->merge([
+            'nik' => preg_replace('/\s+/', '', (string) $request->input('nik')),
+        ]);
+
         $data = $request->validate([
             'whatsapp_number' => ['required', 'string', 'min:6', 'max:20'],
             'nik' => ['required', 'string', 'digits:16'],
