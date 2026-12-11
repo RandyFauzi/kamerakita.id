@@ -74,6 +74,22 @@
             </div>
         @endif
 
+        @if($errors->any() || session('error'))
+            <div class="px-6 pt-3">
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <div class="font-bold mb-1">Gagal menyimpan data onboarding:</div>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        @if(session('error'))
+                            <li>{{ session('error') }}</li>
+                        @endif
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        @endif
+
         <!-- Scrollable Content Area -->
         <div class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative" id="content-area">
             <form action="{{ route('onboarding.save') }}" method="POST" id="onboarding-form" class="h-full relative flex flex-col justify-center">
@@ -699,6 +715,23 @@
                 submitBtn.disabled = true;
             }
         });
+
+        @if($errors->any())
+            document.addEventListener('DOMContentLoaded', () => {
+                let errorStep = 5;
+                @if($errors->hasAny(['province', 'city', 'district', 'full_address', 'latitude', 'longitude']))
+                    errorStep = 6;
+                @elseif($errors->hasAny(['tos_accepted', 'error']))
+                    errorStep = 7;
+                @endif
+                document.getElementById('screen-0').classList.add('hidden', 'opacity-0');
+                const targetScreen = document.getElementById(`screen-${errorStep}`);
+                targetScreen.classList.remove('hidden', 'opacity-0', 'translate-x-8', '-translate-x-8');
+                targetScreen.classList.add('opacity-100', 'translate-x-0');
+                currentStep = errorStep;
+                updateUIState(errorStep);
+            });
+        @endif
 
         const style = document.createElement('style');
         style.innerHTML = `
