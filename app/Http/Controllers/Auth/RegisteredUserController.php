@@ -68,12 +68,23 @@ class RegisteredUserController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['referral_code' => 'Kode referral tidak valid.']);
         }
 
+        $isCommercialActivation = $actCode && $actCode->isCommercialBusinessOwner();
         $isUnderTeamParent = ($recruiterPartner && $recruiterPartner->isTeamParent());
         $isUnderBusinessOwner = ($recruiterPartner && $recruiterPartner->isBusinessOwner());
-        $bypassBank = $isUnderTeamParent && $recruiterPartner->bypassesWorkerBankOnboarding();
-        $baseHourlyRate = $isUnderTeamParent
-            ? $recruiterPartner->subWorkerHourlyRate()
-            : ($recruiterPartner ? Partner::MITRA_WORKER_HOURLY_RATE_IDR : Partner::DEFAULT_WORKER_HOURLY_RATE_IDR);
+
+        if ($isCommercialActivation) {
+            $partnerRole = Partner::ROLE_BUSINESS_OWNER;
+            $projectTrack = Partner::TRACK_COMMERCIAL;
+            $bypassBank = false;
+            $baseHourlyRate = Partner::BUSINESS_OWNER_COMMISSION_HOURLY_RATE_IDR;
+        } else {
+            $partnerRole = Partner::ROLE_WORKER;
+            $projectTrack = $isUnderBusinessOwner ? Partner::TRACK_COMMERCIAL : Partner::TRACK_HOUSEHOLD;
+            $bypassBank = $isUnderTeamParent && $recruiterPartner->bypassesWorkerBankOnboarding();
+            $baseHourlyRate = $isUnderTeamParent
+                ? $recruiterPartner->subWorkerHourlyRate()
+                : ($recruiterPartner ? Partner::MITRA_WORKER_HOURLY_RATE_IDR : Partner::DEFAULT_WORKER_HOURLY_RATE_IDR);
+        }
 
         // Construct the internal email address
         $internalEmail = $request->username . '@kamerakitaid.site';
@@ -90,11 +101,11 @@ class RegisteredUserController extends Controller
         // Auto-generate next KMK-XXX code
         $nextMitraId = \App\Models\Partner::nextMitraId();
 
-        // Auto-create a Worker partner profile for the new user so they can use dashboard immediately
+        // Auto-create partner profile for the new user
         \App\Models\Partner::create([
-            'partner_role' => 'worker',
-            'project_track' => $isUnderBusinessOwner ? Partner::TRACK_COMMERCIAL : Partner::TRACK_HOUSEHOLD,
-            'business_id' => $isUnderBusinessOwner ? $recruiterPartner->business_id : null,
+            'partner_role' => $partnerRole,
+            'project_track' => $projectTrack,
+            'business_id' => (! $isCommercialActivation && $isUnderBusinessOwner) ? $recruiterPartner->business_id : null,
             'mitra_id' => $nextMitraId,
             'full_name' => $user->name,
             'whatsapp_number' => '08' . rand(100000000, 999999999),

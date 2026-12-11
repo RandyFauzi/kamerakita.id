@@ -136,6 +136,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('activation-codes', \App\Http\Controllers\ManageActivationCodesController::class)
         ->except(['create', 'show', 'edit', 'update'])
         ->middleware('role:superadmin,admin');
+    Route::patch('/activation-codes/{activationCode}/toggle-commercial', [\App\Http\Controllers\ManageActivationCodesController::class, 'toggleCommercial'])
+        ->middleware('role:superadmin,admin')
+        ->name('activation-codes.toggle-commercial');
 
     Route::get('/admin/activity-logs', \App\Http\Controllers\ListActivityLogsController::class)
         ->middleware('role:superadmin,admin')

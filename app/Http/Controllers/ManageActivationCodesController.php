@@ -33,6 +33,7 @@ class ManageActivationCodesController extends Controller
     {
         $validated = $request->validate([
             'group_name' => 'required|string|unique:activation_codes,group_name|max:50',
+            'target_role' => 'nullable|in:worker,business_owner',
         ], [
             'group_name.required' => 'Nama grup wajib diisi.',
             'group_name.unique' => 'Grup ini sudah memiliki kode aktivasi. 1 grup hanya boleh memiliki 1 kode aktivasi.',
@@ -52,12 +53,33 @@ class ManageActivationCodesController extends Controller
             $code = 'KMK-' . $numberStr . $randomLetters;
         } while (ActivationCode::where('code', $code)->exists());
 
+        $targetRole = $validated['target_role'] ?? Partner::ROLE_WORKER;
+        $projectTrack = $targetRole === Partner::ROLE_BUSINESS_OWNER
+            ? Partner::TRACK_COMMERCIAL
+            : Partner::TRACK_HOUSEHOLD;
+
         ActivationCode::create([
             'code' => $code,
             'group_name' => $validated['group_name'],
+            'target_role' => $targetRole,
+            'project_track' => $projectTrack,
         ]);
 
         return back()->with('success', "Kode aktivasi baru '{$code}' berhasil dibuat!");
+    }
+
+    public function toggleCommercial(ActivationCode $activationCode)
+    {
+        $isCurrentlyCommercial = $activationCode->isCommercialBusinessOwner();
+
+        $activationCode->update([
+            'target_role' => $isCurrentlyCommercial ? Partner::ROLE_WORKER : Partner::ROLE_BUSINESS_OWNER,
+            'project_track' => $isCurrentlyCommercial ? Partner::TRACK_HOUSEHOLD : Partner::TRACK_COMMERCIAL,
+        ]);
+
+        $label = $isCurrentlyCommercial ? 'Kontributor (Household)' : 'Business Owner (Commercial)';
+
+        return back()->with('success', "Kode '{$activationCode->code}' diubah menjadi {$label}.");
     }
 
     public function destroy(ActivationCode $activationCode)

@@ -46,6 +46,14 @@
                         <x-input-error :messages="$errors->get('group_name')" class="mt-1" />
                     </div>
 
+                    <div>
+                        <label for="target_role" class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Role &amp; Track Otomatis Saat Daftar</label>
+                        <select id="target_role" name="target_role" class="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                            <option value="worker" @selected(old('target_role') !== 'business_owner')>Kontributor (Household)</option>
+                            <option value="business_owner" @selected(old('target_role') === 'business_owner')>Business Owner (Commercial)</option>
+                        </select>
+                    </div>
+
                     <button type="submit" class="w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-sm">
                         {{ __('dashboard.activation_codes.save_code_btn') }}
                     </button>
@@ -86,11 +94,13 @@
                                 <tr>
                                     <th scope="col" class="px-6 py-4">{{ __('dashboard.activation_codes.col_code') }}</th>
                                     <th scope="col" class="px-6 py-4">{{ __('dashboard.activation_codes.col_target_group') }}</th>
+                                    <th scope="col" class="px-6 py-4">Role / Track</th>
                                     <th scope="col" class="px-6 py-4 text-right">{{ __('dashboard.activation_codes.col_action') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @forelse($codes as $code)
+                                    @php($isCommercial = $code->isCommercialBusinessOwner())
                                     <tr class="hover:bg-gray-50/50 transition">
                                         <td class="px-6 py-4 font-mono font-bold text-gray-900">
                                             {{ $code->code }}
@@ -100,8 +110,20 @@
                                                 {{ $code->group_name }}
                                             </span>
                                         </td>
-                                        <td class="px-6 py-4 text-right">
-                                            <form action="{{ route('activation-codes.destroy', $code->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kode ini?')">
+                                        <td class="px-6 py-4">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold {{ $isCommercial ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600' }}">
+                                                {{ $isCommercial ? 'Business Owner (Commercial)' : 'Kontributor (Household)' }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-right whitespace-nowrap space-x-3">
+                                            <form action="{{ route('activation-codes.toggle-commercial', $code->id) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="text-xs font-bold {{ $isCommercial ? 'text-slate-600 hover:text-slate-900' : 'text-indigo-600 hover:text-indigo-900' }}">
+                                                    {{ $isCommercial ? 'Set Household' : 'Set Komersil (Owner)' }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('activation-codes.destroy', $code->id) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kode ini?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-xs text-red-600 hover:text-red-900 font-extrabold transition">

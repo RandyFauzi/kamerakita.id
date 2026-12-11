@@ -15,5 +15,13 @@ class ActivationCode extends Model
     protected $fillable = [
         'code',
         'group_name',
+        'target_role',
+        'project_track',
     ];
+
+    public function isCommercialBusinessOwner(): bool
+    {
+        return ($this->target_role ?? Partner::ROLE_WORKER) === Partner::ROLE_BUSINESS_OWNER
+            || ($this->project_track ?? Partner::TRACK_HOUSEHOLD) === Partner::TRACK_COMMERCIAL;
+    }
 }

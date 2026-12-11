@@ -210,4 +210,32 @@ class BusinessOwnerCommercialTest extends TestCase
             ->assertSee('Rp 90.000/jam')
             ->assertSee('Rp 100.000');
     }
+
+    public function test_standard_register_with_commercial_activation_code_assigns_business_owner_role(): void
+    {
+        \App\Models\ActivationCode::create([
+            'code' => 'KMK-08ALTW',
+            'group_name' => 'COMMERCIAL-OWNER',
+            'target_role' => Partner::ROLE_BUSINESS_OWNER,
+            'project_track' => Partner::TRACK_COMMERCIAL,
+        ]);
+
+        $this->post(route('register'), [
+            'name' => 'Cafe Nusantara',
+            'username' => 'cafe_nusantara',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'activation_code' => 'KMK-08ALTW',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $user = User::where('email', 'cafe_nusantara@kamerakitaid.site')->firstOrFail();
+        $this->assertFalse($user->has_completed_onboarding);
+        $this->assertTrue($user->partner->isBusinessOwner());
+        $this->assertTrue($user->partner->isCommercial());
+
+        $this->actingAs($user)
+            ->get(route('onboarding.start'))
+            ->assertOk()
+            ->assertSee('Onboarding Business Owner');
+    }
 }
