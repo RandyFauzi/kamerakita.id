@@ -258,4 +258,92 @@ class BusinessOwnerCommercialTest extends TestCase
             ->get(route('dashboard'))
             ->assertRedirect(route('onboarding.start'));
     }
+
+    public function test_business_owner_and_mitra_mailbox_can_view_underling_otp_emails(): void
+    {
+        $mitraUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        $mitraPartner = Partner::factory()->create([
+            'user_id' => $mitraUser->id,
+            'mitra_id' => Partner::nextMitraId(),
+            'partner_role' => Partner::ROLE_MITRA,
+        ]);
+
+        $ownerUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        $ownerPartner = Partner::factory()->create([
+            'user_id' => $ownerUser->id,
+            'mitra_id' => Partner::nextMitraId(),
+            'partner_role' => Partner::ROLE_BUSINESS_OWNER,
+            'project_track' => Partner::TRACK_COMMERCIAL,
+            'mitra_parent_id' => $mitraPartner->id,
+        ]);
+
+        $business = Business::create([
+            'code' => Business::nextCode(),
+            'owner_partner_id' => $ownerPartner->id,
+            'mitra_partner_id' => $mitraPartner->id,
+            'business_name' => 'Kopi OTP',
+            'business_category' => 'cafe_restaurant',
+            'legal_entity_type' => 'perorangan',
+            'verification_status' => 'approved',
+        ]);
+        $ownerPartner->update(['business_id' => $business->id]);
+
+        $workerUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        Partner::factory()->create([
+            'user_id' => $workerUser->id,
+            'mitra_id' => Partner::nextMitraId(),
+            'partner_role' => Partner::ROLE_WORKER,
+            'project_track' => Partner::TRACK_COMMERCIAL,
+            'business_id' => $business->id,
+            'mitra_parent_id' => $ownerPartner->id,
+        ]);
+
+        $outsiderUser = User::factory()->create(['role' => 'worker', 'has_completed_onboarding' => true]);
+        Partner::factory()->create([
+            'user_id' => $outsiderUser->id,
+            'mitra_id' => Partner::nextMitraId(),
+            'partner_role' => Partner::ROLE_BUSINESS_OWNER,
+            'project_track' => Partner::TRACK_COMMERCIAL,
+        ]);
+
+        $otpEmail = \App\Models\CapturedEmail::create([
+            'user_id' => $workerUser->id,
+            'sender_address' => 'no-reply@atlas.example',
+            'subject' => 'Kode OTP Atlas: 847291',
+            'message_content' => '<p>OTP Anda: <b>847291</b></p>',
+            'received_at' => now(),
+        ]);
+
+        // Business Owner can list and read Commercial Worker's OTP email
+        $this->actingAs($ownerUser)
+            ->getJson(route('mailbox.api.emails'))
+            ->assertOk()
+            ->assertSee('Kode OTP Atlas: 847291');
+
+        $this->actingAs($ownerUser)
+            ->getJson(route('mailbox.api.email.show', $otpEmail))
+            ->assertOk()
+            ->assertSee('847291');
+
+        // Mitra can also list and read Commercial Worker's OTP email
+        $this->actingAs($mitraUser)
+            ->getJson(route('mailbox.api.emails'))
+            ->assertOk()
+            ->assertSee('Kode OTP Atlas: 847291');
+
+        $this->actingAs($mitraUser)
+            ->getJson(route('mailbox.api.email.show', $otpEmail))
+            ->assertOk()
+            ->assertSee('847291');
+
+        // Unrelated Business Owner cannot see or read it
+        $this->actingAs($outsiderUser)
+            ->getJson(route('mailbox.api.emails'))
+            ->assertOk()
+            ->assertDontSee('Kode OTP Atlas: 847291');
+
+        $this->actingAs($outsiderUser)
+            ->getJson(route('mailbox.api.email.show', $otpEmail))
+            ->assertForbidden();
+    }
 }

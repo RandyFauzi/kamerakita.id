@@ -26,7 +26,9 @@ class MainAccountMode
 
     public function teamParentRoles(): array
     {
-        return $this->enabled() ? Partner::TEAM_PARENT_ROLES : [Partner::ROLE_MITRA];
+        return $this->enabled()
+            ? Partner::TEAM_PARENT_ROLES
+            : [Partner::ROLE_MITRA, Partner::ROLE_BUSINESS_OWNER];
     }
 
     public function update(bool $enabled): void

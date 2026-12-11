@@ -36,14 +36,68 @@ class CapturedEmail extends Model
             return;
         }
 
-        $query->where(function ($visible) use ($viewer) {
-            $visible->where('user_id', $viewer->id)
-                ->orWhereIn('user_id', Partner::query()
-                    ->select('user_id')->whereNotNull('user_id')
-                    ->where('partner_role', Partner::ROLE_WORKER)
-                    ->whereIn('mitra_parent_id', Partner::query()->select('id')
-                        ->where('user_id', $viewer->id)->whereIn('partner_role', app(\App\Services\MainAccountMode::class)->teamParentRoles())));
-        });
+        $viewerPartner = Partner::query()
+            ->select(['id', 'partner_role', 'business_id'])
+            ->where('user_id', $viewer->id)
+            ->first();
+
+        $allowedUserIds = [$viewer->id];
+
+        if ($viewerPartner) {
+            $parentRoles = app(\App\Services\MainAccountMode::class)->teamParentRoles();
+
+            if (in_array($viewerPartner->effectiveRole(), $parentRoles, true)) {
+                // Direct children (Household workers, Business Owners under Mitra, or Commercial workers under Business Owner)
+                $directChildUserIds = Partner::query()
+                    ->whereNotNull('user_id')
+                    ->where('mitra_parent_id', $viewerPartner->id)
+                    ->pluck('user_id')
+                    ->all();
+
+                $allowedUserIds = array_merge($allowedUserIds, $directChildUserIds);
+
+                // Business Owner: also include all workers linked to their business_id / owned businesses
+                if ($viewerPartner->isBusinessOwner()) {
+                    $bizIds = Business::query()
+                        ->where('owner_partner_id', $viewerPartner->id)
+                        ->pluck('id')
+                        ->all();
+
+                    if ($viewerPartner->business_id) {
+                        $bizIds[] = $viewerPartner->business_id;
+                    }
+
+                    $bizIds = array_values(array_unique(array_filter($bizIds)));
+                    if (! empty($bizIds)) {
+                        $bizWorkerUserIds = Partner::query()
+                            ->whereNotNull('user_id')
+                            ->whereIn('business_id', $bizIds)
+                            ->pluck('user_id')
+                            ->all();
+                        $allowedUserIds = array_merge($allowedUserIds, $bizWorkerUserIds);
+                    }
+                }
+
+                // Mitra: also include all Business Owners and Commercial workers under businesses managed by this Mitra
+                if ($viewerPartner->isMitra()) {
+                    $managedBizIds = Business::query()
+                        ->where('mitra_partner_id', $viewerPartner->id)
+                        ->pluck('id')
+                        ->all();
+
+                    if (! empty($managedBizIds)) {
+                        $commercialUserIds = Partner::query()
+                            ->whereNotNull('user_id')
+                            ->whereIn('business_id', $managedBizIds)
+                            ->pluck('user_id')
+                            ->all();
+                        $allowedUserIds = array_merge($allowedUserIds, $commercialUserIds);
+                    }
+                }
+            }
+        }
+
+        $query->whereIn('user_id', array_values(array_unique($allowedUserIds)));
     }
 
     public function getSanitizedContentAttribute()
