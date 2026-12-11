@@ -31,6 +31,12 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm font-semibold text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
         @if($errors->any())
             <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-700">
                 <div class="font-bold mb-1">Mohon periksa kembali isian Anda:</div>

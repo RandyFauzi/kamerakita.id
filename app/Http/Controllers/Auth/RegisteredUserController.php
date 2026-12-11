@@ -31,6 +31,12 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'username' => strtolower(trim((string) $request->input('username'))),
+            'activation_code' => strtoupper(trim((string) $request->input('activation_code'))),
+            'referral_code' => $request->filled('referral_code') ? strtoupper(trim((string) $request->input('referral_code'))) : null,
+        ]);
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'], // Enforce letters only for names
             'username' => ['required', 'string', 'lowercase', 'max:50', 'alpha_dash', function ($attribute, $value, $fail) {
@@ -50,6 +56,7 @@ class RegisteredUserController extends Controller
             'name.regex' => 'Nama hanya boleh mengandung huruf dan spasi.',
             'username.alpha_dash' => 'Username hanya boleh mengandung huruf, angka, strip, atau garis bawah.',
             'password.min' => 'Kata sandi minimal harus 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'activation_code.required' => 'Kode aktivasi wajib diisi.',
             'activation_code.exists' => 'Kode aktivasi tidak valid atau tidak terdaftar di sistem.',
             'referral_code.exists' => 'Kode referral tidak valid. Pastikan kode yang Anda masukkan benar.',
@@ -89,49 +96,68 @@ class RegisteredUserController extends Controller
         // Construct the internal email address
         $internalEmail = $request->username . '@kamerakitaid.site';
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $internalEmail,
-            'password' => Hash::make($request->password),
-            'role' => 'worker', // Default role
-            'has_completed_onboarding' => $bypassBank,
-            'tos_accepted_at' => $bypassBank ? now() : null,
-        ]);
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use (
+            $request,
+            $internalEmail,
+            $bypassBank,
+            $partnerRole,
+            $projectTrack,
+            $isCommercialActivation,
+            $isUnderBusinessOwner,
+            $recruiterPartner,
+            $groupName,
+            $baseHourlyRate,
+            $isUnderTeamParent
+        ) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $internalEmail,
+                'password' => Hash::make($request->password),
+                'role' => 'worker', // Default role
+                'has_completed_onboarding' => $bypassBank,
+                'tos_accepted_at' => $bypassBank ? now() : null,
+            ]);
 
-        // Auto-generate next KMK-XXX code
-        $nextMitraId = \App\Models\Partner::nextMitraId();
+            // Auto-generate next KMK-XXX code
+            $nextMitraId = \App\Models\Partner::nextMitraId();
 
-        // Auto-create partner profile for the new user
-        \App\Models\Partner::create([
-            'partner_role' => $partnerRole,
-            'project_track' => $projectTrack,
-            'business_id' => (! $isCommercialActivation && $isUnderBusinessOwner) ? $recruiterPartner->business_id : null,
-            'mitra_id' => $nextMitraId,
-            'full_name' => $user->name,
-            'whatsapp_number' => '08' . rand(100000000, 999999999),
-            'email' => $internalEmail,
-            'has_headstrap' => false,
-            'status' => 'active',
-            'group_name' => $groupName,
-            'base_hourly_rate' => $baseHourlyRate,
-            'user_id' => $user->id,
-            // Link to recruiter if a valid referral code was provided
-            'recruiter_partner_id' => $recruiterPartner ? $recruiterPartner->id : null,
-            // Jika yang mengundang adalah Mitra/Main Account/Business Owner, otomatis jadikan sebagai atasannya
-            'mitra_parent_id' => $isUnderTeamParent ? $recruiterPartner->id : null,
-            // Otomatis isi rekening dari Mitra/Business Owner jika bypass onboarding rekening aktif
-            'bank_name' => $bypassBank ? $recruiterPartner->bank_name : null,
-            'bank_account_number' => $bypassBank ? $recruiterPartner->bank_account_number : null,
-            'bank_account_owner' => $bypassBank ? $recruiterPartner->bank_account_owner : null,
-            'payment_method' => $bypassBank ? ($recruiterPartner->payment_method ?: 'bank_transfer') : null,
-            'airtm_username' => $bypassBank ? $recruiterPartner->airtm_username : null,
-        ]);
+            // Auto-create partner profile for the new user
+            \App\Models\Partner::create([
+                'partner_role' => $partnerRole,
+                'project_track' => $projectTrack,
+                'business_id' => (! $isCommercialActivation && $isUnderBusinessOwner) ? $recruiterPartner->business_id : null,
+                'mitra_id' => $nextMitraId,
+                'full_name' => $user->name,
+                'whatsapp_number' => '08' . rand(100000000, 999999999),
+                'email' => $internalEmail,
+                'has_headstrap' => false,
+                'status' => 'active',
+                'group_name' => $groupName,
+                'base_hourly_rate' => $baseHourlyRate,
+                'user_id' => $user->id,
+                'recruiter_partner_id' => $recruiterPartner ? $recruiterPartner->id : null,
+                'mitra_parent_id' => $isUnderTeamParent ? $recruiterPartner->id : null,
+                'bank_name' => $bypassBank ? $recruiterPartner->bank_name : null,
+                'bank_account_number' => $bypassBank ? $recruiterPartner->bank_account_number : null,
+                'bank_account_owner' => $bypassBank ? $recruiterPartner->bank_account_owner : null,
+                'payment_method' => $bypassBank ? ($recruiterPartner->payment_method ?: 'bank_transfer') : null,
+                'airtm_username' => $bypassBank ? $recruiterPartner->airtm_username : null,
+            ]);
+
+            return $user;
+        });
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        if (! $bypassBank) {
+            return redirect(route('onboarding.start', absolute: false))
+                ->with('success', 'Pendaftaran akun berhasil! Silakan lengkapi data onboarding Anda.');
+        }
+
+        return redirect(route('dashboard', absolute: false))
+            ->with('success', 'Pendaftaran akun berhasil! Akun Anda langsung aktif.');
     }
 
     /**

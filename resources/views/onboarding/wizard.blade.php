@@ -66,6 +66,14 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div class="px-6 pt-3">
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 text-center">
+                    {{ session('success') }}
+                </div>
+            </div>
+        @endif
+
         <!-- Scrollable Content Area -->
         <div class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative" id="content-area">
             <form action="{{ route('onboarding.save') }}" method="POST" id="onboarding-form" class="h-full relative flex flex-col justify-center">

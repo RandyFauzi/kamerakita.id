@@ -25,7 +25,7 @@ class EnsureOnboardingCompleted
                 // sehingga rekening otomatis mengikuti Mitra dan worker tidak perlu mengisi form onboarding rekening.
                 $partner = $user->partner;
                 $mitra = $partner?->effectiveTeamParent();
-                if ($mitra) {
+                if ($mitra && ! ($partner && $partner->isBusinessOwner())) {
                     
                     // Cek apakah Mitra mengaktifkan fitur bypass onboarding rekening
                     if ($mitra->bypassesWorkerBankOnboarding()) {

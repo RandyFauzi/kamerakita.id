@@ -220,22 +220,37 @@ class BusinessOwnerCommercialTest extends TestCase
             'project_track' => Partner::TRACK_COMMERCIAL,
         ]);
 
+        $mitra = Partner::factory()->create([
+            'user_id' => User::factory()->create(['role' => 'worker'])->id,
+            'mitra_id' => Partner::nextMitraId(),
+            'partner_role' => Partner::ROLE_MITRA,
+            'bypass_worker_bank_onboarding' => true,
+        ]);
+
         $this->post(route('register'), [
             'name' => 'Cafe Nusantara',
-            'username' => 'cafe_nusantara',
+            'username' => 'Cafe_Nusantara',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'activation_code' => 'KMK-08ALTW',
-        ])->assertRedirect(route('dashboard', absolute: false));
+            'activation_code' => 'kmk-08altw',
+            'referral_code' => $mitra->referral_code,
+        ])->assertRedirect(route('onboarding.start', absolute: false))
+          ->assertSessionHas('success');
 
         $user = User::where('email', 'cafe_nusantara@kamerakitaid.site')->firstOrFail();
         $this->assertFalse($user->has_completed_onboarding);
         $this->assertTrue($user->partner->isBusinessOwner());
         $this->assertTrue($user->partner->isCommercial());
+        $this->assertSame($mitra->id, $user->partner->mitra_parent_id);
 
         $this->actingAs($user)
             ->get(route('onboarding.start'))
             ->assertOk()
-            ->assertSee('Onboarding Business Owner');
+            ->assertSee('Onboarding Business Owner')
+            ->assertSee('Pendaftaran akun berhasil!');
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('onboarding.start'));
     }
 }

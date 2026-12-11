@@ -7,7 +7,18 @@
         <p class="text-xs text-gray-400 mt-1">{{ __('auth_view.register_subtitle') }}</p>
     </div>
 
-    <form method="POST" action="{{ route('register') }}" class="space-y-4">
+    @if ($errors->any())
+        <div class="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+            <div class="font-bold mb-1">Pendaftaran belum berhasil, periksa kembali:</div>
+            <ul class="list-disc pl-4 space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('register') }}" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true">
         @csrf
 
         <!-- Name -->
@@ -86,8 +97,8 @@
                 {{ __('auth_view.already_registered') }}
             </a>
 
-            <button type="submit" class="px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-sm">
-                {{ __('auth_view.register_button') }}
+            <button type="submit" :disabled="submitting" :class="submitting ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-800'" class="px-6 py-3 bg-gray-900 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition shadow-sm">
+                <span x-text="submitting ? 'Memproses...' : '{{ __('auth_view.register_button') }}'"></span>
             </button>
         </div>
     </form>
