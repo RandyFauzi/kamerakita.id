@@ -449,6 +449,28 @@
 
                             </div>
                         </form>
+
+                        <div class="mt-6 pt-5 border-t border-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-bold text-red-700 uppercase tracking-wider">Zona Berbahaya</div>
+                                <p class="text-xs text-gray-500 mt-0.5">Menghapus akun akan menghapus profil anggota dan akun login terkait secara permanen.</p>
+                            </div>
+                            <form
+                                action="{{ route('partners.destroy', $partner->id) }}"
+                                method="POST"
+                                onsubmit="return confirm('Yakin ingin menghapus akun {{ addslashes($partner->full_name) }} ({{ $partner->mitra_id }}) secara permanen?')"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button
+                                    type="submit"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 rounded-xl font-bold text-xs transition shadow-sm"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Hapus Akun
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
                 
