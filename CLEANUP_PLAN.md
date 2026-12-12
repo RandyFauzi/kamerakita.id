@@ -27,8 +27,8 @@
 - **Verifikasi:** `php artisan test` wajib **100% PASSED** sebelum masuk ke Phase 4.
 
 ## PHASE 4: Pembersihan Kode Mati & Duplikasi (Butuh Konfirmasi Manual)
-- [ ] Cek apakah `FilePondReportUploadController` masih dipakai di route aktif; jika tidak, hapus controller & view-nya.
-- [ ] Cek apakah `ClientInvoice` sudah 100% termigrasi ke `Invoice`; jika ya, tandai deprecated/hapus.
-- [ ] Audit `EventController.php` (hardcode event Agustus 2026) dan konsolidasi `HandcapWaService` vs `WhatsAppNotificationService`.
-- [ ] Audit duplikasi `app/Mcp/ServerTools/` vs `app/Mcp/Tools/` dan middleware MCP ganda.
+- [x] Cek apakah `FilePondReportUploadController` masih dipakai di route aktif; jika tidak, hapus controller & view-nya. *(Audit: `FilePondReportUploadController` masih AKTIF di `routes/web.php` sehingga dipertahankan; yang 100% kode mati adalah `SimpleReportUploadController.php` & `resources/views/reports/simple-create.blade.php`, keduanya telah dihapus).*
+- [x] Cek apakah `ClientInvoice` sudah 100% termigrasi ke `Invoice`; jika ya, tandai deprecated/hapus. *(Audit: tidak dipakai di route/view/controller aktif, namun masih direferensikan oleh command `MigrateInvoicesData.php` sehingga ditunda/dipertahankan).*
+- [x] Audit `EventController.php` (hardcode event Agustus 2026) dan konsolidasi `HandcapWaService` vs `WhatsAppNotificationService`. *(`SendWaTool.php` dimigrasikan ke `WhatsAppNotificationService` dan `HandcapWaService.php` dihapus; `EventController.php`, route `/admin/event`, view `dashboard/event.blade.php`, serta link sidebar telah dihapus).*
+- [x] Audit duplikasi `app/Mcp/ServerTools/` vs `app/Mcp/Tools/` dan middleware MCP ganda. *(Audit: kedua stack masih aktif di `/mcp/kamerakita` dan `/api/mcp` + `AdminAssistantController`, sehingga ditunda/dipertahankan).*
 - **Verifikasi:** `php artisan route:list` normal dan `php artisan test` tetap 100% PASSED.

@@ -2,7 +2,7 @@
 
 namespace App\Mcp\Tools;
 
-use App\Services\HandcapWaService;
+use App\Services\WhatsAppNotificationService;
 
 class SendWaTool extends BaseTool
 {
@@ -42,13 +42,17 @@ class SendWaTool extends BaseTool
             throw new \Exception("Parameter phone dan message wajib diisi.");
         }
 
-        $waService = new HandcapWaService();
-        $response = $waService->sendMessage($phone, $message, 'high'); // Use high priority
+        $waService = app(WhatsAppNotificationService::class);
+        $response = $waService->sendMessage($phone, $message);
+
+        $isSuccess = ($response['status'] ?? null) === 'success';
 
         return [
-            'status' => 'success',
-            'message' => 'Pesan WA berhasil dikirim',
-            'gateway_response' => $response
+            'status' => $isSuccess ? 'success' : ($response['status'] ?? 'error'),
+            'message' => $isSuccess
+                ? 'Pesan WA berhasil dikirim'
+                : ($response['message'] ?? 'Gagal mengirim pesan WA'),
+            'gateway_response' => $response,
         ];
     }
 }

@@ -144,11 +144,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:superadmin,admin')
         ->name('activity-logs.index');
 
-    // Event Dashboard Route
-    Route::get('/admin/event', [\App\Http\Controllers\EventController::class, 'index'])
-        ->middleware('role:superadmin,admin')
-        ->name('admin.event');
-
     // Admin Password Recovery Management
     Route::get('/admin/password-recoveries', [\App\Http\Controllers\Admin\PasswordRecoveryController::class, 'index'])
         ->middleware('role:superadmin,admin')
