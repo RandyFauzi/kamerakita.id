@@ -16,9 +16,9 @@
 - **Verifikasi:** Jalankan `git status` — pastikan root bersih dan tidak ada file di dalam `app/` atau `resources/` yang berubah.
 
 ## PHASE 2: Critical Production Bugfixes
-- [ ] Di `ExportPayrollDataController.php`, perbaiki path case-sensitive `'Assets/'` dan arahkan ke lokasi template baru di `storage/app/templates/`.
-- [ ] Di `EditRejectedVideoWorkReportController.php`, ubah seluruh JSON error response dari HTTP `200` ke status standar (`422` untuk validasi, `413` untuk payload terlalu besar, `500` untuk error server) agar konsisten dengan `SubmitVideoWorkReportController`.
-- [ ] Di `composer.json`, ganti semua versi wildcard `"*"` (`laravel/mcp`, `laravel/passport`, `webpush`) dengan constraint versi spesifik sesuai `composer.lock`, dan pindahkan `laravel/telescope` ke `require-dev`.
+- [x] Di `ExportPayrollDataController.php`, perbaiki path case-sensitive `'Assets/'` dan arahkan ke lokasi template baru di `storage/app/templates/`.
+- [x] Di `EditRejectedVideoWorkReportController.php`, ubah seluruh JSON error response dari HTTP `200` ke status standar (`422` untuk validasi, `413` untuk payload terlalu besar, `500` untuk error server) agar konsisten dengan `SubmitVideoWorkReportController`.
+- [x] Di `composer.json`, ganti semua versi wildcard `"*"` (`laravel/mcp`, `laravel/passport`, `webpush`) dengan constraint versi spesifik sesuai `composer.lock`, dan pindahkan `laravel/telescope` ke `require-dev`.
 - **Verifikasi:** Jalankan `composer validate` dan cek sintaks PHP (`php -l`) pada file yang diubah.
 
 ## PHASE 3: Hijaukan Automated Test Suite

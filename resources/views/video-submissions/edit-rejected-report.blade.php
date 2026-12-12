@@ -367,7 +367,7 @@
                                         if (field.startsWith('evidence_submitted_image_paths')) {
                                             inputName = 'evidence_submitted_image_paths[]';
                                         }
-                                        const input = form.querySelector([name=""]);
+                                        const input = form.querySelector(`[name="${inputName}"]`);
                                         if (input) {
                                             const p = document.createElement('p');
                                             p.className = 'text-red-500 text-xs mt-1 js-error-msg';
@@ -382,7 +382,20 @@
                             submitBtn.disabled = false;
                             submitBtn.innerHTML = originalText;
                         } else {
-                            alert('Terjadi kesalahan sistem (Kode: ' + xhr.status + '). Coba lagi nanti.');
+                            let errorMessage = 'Terjadi kesalahan sistem (Kode: ' + xhr.status + '). Coba lagi nanti.';
+                            try {
+                                let cleanText = xhr.responseText;
+                                const jsonStart = cleanText.indexOf('{');
+                                const jsonEnd = cleanText.lastIndexOf('}');
+                                if (jsonStart !== -1 && jsonEnd !== -1) {
+                                    cleanText = cleanText.substring(jsonStart, jsonEnd + 1);
+                                }
+                                const data = JSON.parse(cleanText);
+                                if (data && data.message) {
+                                    errorMessage = data.message;
+                                }
+                            } catch(e) {}
+                            alert(errorMessage);
                             submitBtn.disabled = false;
                             submitBtn.innerHTML = originalText;
                         }

@@ -35,7 +35,7 @@ class EditRejectedVideoWorkReportController extends Controller
                 return response()->json([
                     'message' => 'Gagal mengirim laporan: Total ukuran file yang diunggah terlalu besar. Harap perkecil/kompres ukuran screenshot Anda (Otomatis dikompres) lalu coba lagi.',
                     'server_error' => true
-                ], 200);
+                ], 413);
             }
             return back()->with('error', 'Gagal mengirim laporan: Total ukuran file yang diunggah terlalu besar. Harap perkecil/kompres ukuran screenshot Anda (Otomatis dikompres) lalu coba lagi.');
         }
@@ -80,7 +80,7 @@ class EditRejectedVideoWorkReportController extends Controller
         
         if ($validator->fails()) {
             if ($request->expectsJson() || $request->has('_ajax')) {
-                return response()->json(['validation_failed' => true, 'errors' => $validator->errors()], 200);
+                return response()->json(['validation_failed' => true, 'errors' => $validator->errors()], 422);
             }
             return back()->withErrors($validator)->withInput();
         }
@@ -168,7 +168,7 @@ class EditRejectedVideoWorkReportController extends Controller
             ]);
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Laporan gagal dikirim ulang karena file bukti tidak berhasil disimpan. Cek permission storage lalu coba lagi.', 'server_error' => true], 200);
+                return response()->json(['message' => 'Laporan gagal dikirim ulang karena file bukti tidak berhasil disimpan. Cek permission storage lalu coba lagi.', 'server_error' => true], 500);
             }
 
             return back()

@@ -8,12 +8,11 @@
     "require": {
         "php": "^8.3",
         "doctrine/dbal": "^4.4",
-        "laravel-notification-channels/webpush": "*",
+        "laravel-notification-channels/webpush": "^11.0",
         "laravel/framework": "^13.8",
-        "laravel/mcp": "*",
-        "laravel/passport": "*",
+        "laravel/mcp": "^1.2",
+        "laravel/passport": "^13.12",
         "laravel/sanctum": "^4.0",
-        "laravel/telescope": "^5.25",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "3.0",
         "mews/purifier": "^3.4",
@@ -26,6 +25,7 @@
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
+        "laravel/telescope": "^5.25",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "phpunit/phpunit": "^12.5.12"

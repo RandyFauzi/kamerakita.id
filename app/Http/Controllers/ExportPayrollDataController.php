@@ -105,10 +105,10 @@ class ExportPayrollDataController extends Controller
             return redirect()->route('dashboard')->with('error', "Tidak ada data user (mitra) yang dapat diekspor.");
         }
 
-        $templatePath = public_path('Assets/Team Nanda Hourly tracker & Participant Information Indonesia.xlsx');
+        $templatePath = storage_path('app/templates/Team Nanda Hourly tracker & Participant Information Indonesia.xlsx');
 
         if (!file_exists($templatePath)) {
-            return redirect()->route('dashboard')->with('error', 'Berkas template Excel tidak ditemukan di folder public/Assets.');
+            return redirect()->route('dashboard')->with('error', 'Berkas template Excel tidak ditemukan di folder storage/app/templates.');
         }
 
         if (! class_exists(IOFactory::class)) {
