@@ -17,7 +17,7 @@ class NotifyInactiveWorkersTest extends TestCase
     {
         // Mock WhatsAppNotificationService
         $this->mock(WhatsAppNotificationService::class, function ($mock) {
-            $mock->shouldReceive('sendMessage')
+            $mock->shouldReceive('queueMessage')
                 ->once()
                 ->with('08123456789', \Mockery::type('string'))
                 ->andReturn(true);

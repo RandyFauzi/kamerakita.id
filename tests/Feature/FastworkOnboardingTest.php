@@ -15,7 +15,7 @@ class FastworkOnboardingTest extends TestCase
     {
         $response = $this->get('/onboarding');
         $response->assertStatus(200);
-        $response->assertSee('Portal Onboarding');
+        $response->assertSee('Form Pendaftaran Kontributor');
     }
 
     public function test_public_onboarding_submission_creates_record_and_redirects(): void
@@ -29,7 +29,7 @@ class FastworkOnboardingTest extends TestCase
 
         $response = $this->post('/onboarding', $data);
 
-        $response->assertRedirect('https://chat.whatsapp.com/G50crzNGAa6GFPLuXWljK0');
+        $response->assertRedirect('https://chat.whatsapp.com/EWzTpticIllFogSNYx0TTt');
         $this->assertDatabaseHas('fastwork_onboardings', [
             'full_name' => 'Budi Santoso',
             'whatsapp_number' => '081299998888',

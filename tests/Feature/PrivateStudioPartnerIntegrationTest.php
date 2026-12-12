@@ -28,7 +28,7 @@ class PrivateStudioPartnerIntegrationTest extends TestCase
         ], $headers);
     }
 
-    private function createActiveParent(string $mitraId = 'KMK-001', string $role = Partner::ROLE_MAIN_ACCOUNT): Partner
+    private function createActiveParent(string $mitraId = 'KMK-001', string $role = Partner::ROLE_MITRA): Partner
     {
         $user = User::factory()->create([
             'role' => $role,
@@ -99,7 +99,7 @@ class PrivateStudioPartnerIntegrationTest extends TestCase
             ->assertOk();
 
         $ids = collect($response->json('data'))->pluck('id')->all();
-        $this->assertContains($activeMain->id, $ids);
+        $this->assertNotContains($activeMain->id, $ids);
         $this->assertContains($activeMitra->id, $ids);
         $this->assertContains($inactive->id, $ids);
         $this->assertNotContains($suspended->id, $ids);

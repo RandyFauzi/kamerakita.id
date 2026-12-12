@@ -18,15 +18,20 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        \App\Models\ActivationCode::firstOrCreate(
+            ['code' => 'KMK-01ASQW'],
+            ['group_name' => 'Group A']
+        );
+
         $response = $this->post('/register', [
             'name' => 'Test User',
-            'email' => 'test@gmail.com',
+            'username' => 'testuser',
             'password' => 'password',
             'password_confirmation' => 'password',
             'activation_code' => 'KMK-01ASQW',
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('onboarding.start', absolute: false));
     }
 }

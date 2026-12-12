@@ -31,7 +31,8 @@ class InvoiceLifecycleTest extends TestCase
             'period_start' => '2026-08-01',
             'period_end' => '2026-08-31',
             'invoice_date' => '2026-09-01',
-            'billable_hours' => 90
+            'billable_hours' => 90,
+            'unit_rate' => 10.00,
         ]);
 
         $this->assertDatabaseHas('invoices', [

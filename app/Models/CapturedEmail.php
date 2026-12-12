@@ -51,6 +51,7 @@ class CapturedEmail extends Model
                 $directChildUserIds = Partner::query()
                     ->whereNotNull('user_id')
                     ->where('mitra_parent_id', $viewerPartner->id)
+                    ->whereIn('partner_role', [Partner::ROLE_WORKER, Partner::ROLE_BUSINESS_OWNER])
                     ->pluck('user_id')
                     ->all();
 
@@ -110,9 +111,22 @@ class CapturedEmail extends Model
             // Pastikan string adalah UTF-8 yang valid
             $content = mb_convert_encoding($this->message_content, 'UTF-8', 'UTF-8');
 
-            // Hapus tag script sebagai lapisan pertahanan ekstra (defense-in-depth)
+            // Batasi ukuran sebelum regex untuk mencegah ReDoS / memory exhaustion
+            $wasTruncated = false;
+            if (strlen($content) > 500000) {
+                $content = substr($content, 0, 500000);
+                $wasTruncated = true;
+            }
+
+            // Hapus tag script, javascript: URI, dan data:image URI sebagai lapisan pertahanan ekstra (defense-in-depth)
             // Walaupun iframe sandbox sudah memblokir eksekusi JS.
             $content = preg_replace('/<script\b[^>]*>(.*?)<\/script>/is', '', $content);
+            $content = preg_replace('/\b(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2/i', '$1=$2#$2', $content);
+            $content = preg_replace('/\bsrc\s*=\s*(["\'])\s*data:image\/[^"\']*\1/i', 'src=$1#$1', $content);
+
+            if ($wasTruncated) {
+                $content .= '<p><em>[Pesan terpotong karena ukuran terlalu besar]</em></p>';
+            }
 
             // Cek apakah email hanya berisi teks murni tanpa tag HTML sama sekali
             if (strip_tags($content) === $content) {

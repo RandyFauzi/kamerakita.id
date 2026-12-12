@@ -36,7 +36,7 @@ class PartnerRecordingHistoryTest extends TestCase
     public function test_account_and_team_scope_are_exact_and_preserved_by_other_filters(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (Partner::TEAM_PARENT_ROLES as $role) {
+        foreach (app(\App\Services\MainAccountMode::class)->teamParentRoles() as $role) {
             $parent = Partner::factory()->create(['partner_role' => $role, 'email' => $role.'-old@example.com']);
             $child = Partner::factory()->create(['partner_role' => 'worker', 'mitra_parent_id' => $parent->id]);
             $outside = Partner::factory()->create(['partner_role' => 'worker']);

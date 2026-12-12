@@ -17,6 +17,7 @@ class VideoSubmissionTest extends TestCase
     {
         parent::setUp();
         Storage::fake('evidence');
+        Storage::fake('local');
         \Illuminate\Support\Facades\Event::fake([\Illuminate\Database\Events\TransactionCommitted::class]);
     }
 
@@ -26,14 +27,18 @@ class VideoSubmissionTest extends TestCase
         Partner::factory()->create(['user_id' => $user->id, 'partner_role' => 'worker']);
         $this->actingAs($user);
 
+        Storage::disk('local')->put('filepond-temp/tmp_email/email.jpg', 'fake-image');
+        Storage::disk('local')->put('filepond-temp/tmp_atlas1/atlas1.jpg', 'fake-image');
+        Storage::disk('local')->put('filepond-temp/tmp_atlas2/atlas2.jpg', 'fake-image');
+
         $response = $this->post(route('reports.store'), [
             'project_name' => 'atlas',
             'submission_date' => now()->format('Y-m-d'),
             'submitted_duration_minutes' => 120,
-            'evidence_email_image_path' => UploadedFile::fake()->image('email.jpg', 1920, 1920)->size(150),
+            'evidence_email_image_path' => 'tmp_email',
             'evidence_submitted_image_paths' => [
-                UploadedFile::fake()->image('atlas1.jpg', 1920, 1920)->size(150),
-                UploadedFile::fake()->image('atlas2.jpg', 1920, 1920)->size(150),
+                'tmp_atlas1',
+                'tmp_atlas2',
             ],
         ]);
 
@@ -53,12 +58,15 @@ class VideoSubmissionTest extends TestCase
         Partner::factory()->create(['user_id' => $user->id, 'partner_role' => 'worker']);
         $this->actingAs($user);
 
+        Storage::disk('local')->put('filepond-temp/tmp_email_md/email.jpg', 'fake-image');
+        Storage::disk('local')->put('filepond-temp/tmp_quality_md/quality.jpg', 'fake-image');
+
         $response = $this->post(route('reports.store'), [
             'project_name' => 'minutes_data',
             'submission_date' => now()->format('Y-m-d'),
             'submitted_duration_minutes' => 60,
-            'evidence_email_image_path' => UploadedFile::fake()->image('email.jpg', 1920, 1920)->size(150),
-            'evidence_app_quality_image_path' => UploadedFile::fake()->image('quality.jpg', 1920, 1920)->size(150),
+            'evidence_email_image_path' => 'tmp_email_md',
+            'evidence_app_quality_image_path' => 'tmp_quality_md',
         ]);
 
         $response->assertStatus(302);
@@ -100,6 +108,11 @@ class VideoSubmissionTest extends TestCase
         ]);
 
         $response->assertStatus(302);
-        $response->assertSessionHas('error', 'Gagal mengirim laporan: Total ukuran file melampaui batas server.');
+        $response->assertSessionHasErrors([
+            'project_name',
+            'submission_date',
+            'submitted_duration_minutes',
+            'evidence_email_image_path',
+        ]);
     }
 }

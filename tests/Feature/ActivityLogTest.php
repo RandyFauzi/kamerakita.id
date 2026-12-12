@@ -55,6 +55,7 @@ class ActivityLogTest extends TestCase
 
     public function test_report_rejection_logs_activity(): void
     {
+        \Illuminate\Support\Facades\Queue::fake();
         $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
         $partner = Partner::factory()->create();
         $report = VideoWorkReport::create([

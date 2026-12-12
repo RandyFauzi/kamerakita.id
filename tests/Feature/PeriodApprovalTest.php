@@ -17,23 +17,24 @@ class PeriodApprovalTest extends TestCase
 
     public function test_period_service_range_calculation()
     {
-        // 1. Saturday 2026-07-25
+        // Periods run Wednesday to Tuesday (inclusive)
+        // 1. Saturday 2026-07-25 -> Wed 2026-07-22 to Tue 2026-07-28
         $date = Carbon::parse('2026-07-25');
         $range = PeriodService::getPeriodRange($date);
-        $this->assertEquals('2026-07-25', $range['start']->format('Y-m-d'));
-        $this->assertEquals('2026-07-30', $range['end']->format('Y-m-d')); // Thursday
+        $this->assertEquals('2026-07-22', $range['start']->format('Y-m-d'));
+        $this->assertEquals('2026-07-28', $range['end']->format('Y-m-d'));
 
-        // 2. Monday 2026-07-27
+        // 2. Monday 2026-07-27 -> Wed 2026-07-22 to Tue 2026-07-28
         $date = Carbon::parse('2026-07-27');
         $range = PeriodService::getPeriodRange($date);
-        $this->assertEquals('2026-07-25', $range['start']->format('Y-m-d'));
-        $this->assertEquals('2026-07-30', $range['end']->format('Y-m-d'));
+        $this->assertEquals('2026-07-22', $range['start']->format('Y-m-d'));
+        $this->assertEquals('2026-07-28', $range['end']->format('Y-m-d'));
 
-        // 3. Friday 2026-07-31
+        // 3. Friday 2026-07-31 -> Wed 2026-07-29 to Tue 2026-08-04
         $date = Carbon::parse('2026-07-31');
         $range = PeriodService::getPeriodRange($date);
-        $this->assertEquals('2026-07-25', $range['start']->format('Y-m-d'));
-        $this->assertEquals('2026-07-30', $range['end']->format('Y-m-d'));
+        $this->assertEquals('2026-07-29', $range['start']->format('Y-m-d'));
+        $this->assertEquals('2026-08-04', $range['end']->format('Y-m-d'));
     }
 
     public function test_admin_can_save_draft_period_approval()
@@ -77,6 +78,7 @@ class PeriodApprovalTest extends TestCase
 
     public function test_admin_can_finalize_period_approval_with_proportional_distribution()
     {
+        \Illuminate\Support\Facades\Queue::fake();
         $admin = User::factory()->create(['role' => 'admin']);
         $partner = Partner::factory()->create();
 
@@ -131,6 +133,7 @@ class PeriodApprovalTest extends TestCase
 
     public function test_admin_can_reject_daily_report()
     {
+        \Illuminate\Support\Facades\Queue::fake();
         $admin = User::factory()->create(['role' => 'admin']);
         $partner = Partner::factory()->create();
         $report = VideoWorkReport::factory()->create([

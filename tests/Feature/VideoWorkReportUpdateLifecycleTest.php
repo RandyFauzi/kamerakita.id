@@ -51,7 +51,7 @@ class VideoWorkReportUpdateLifecycleTest extends TestCase
     {
         [$user, $report] = $this->setupReport('atlas');
 
-        $response = $this->actingAs($user)->put(route('video-submissions.edit-rejected-report.update', $report), [
+        $response = $this->actingAs($user)->patch(route('video-submissions.rejected.update', $report), [
             'project_name' => 'atlas',
             'submission_date' => now()->toDateString(),
             'submitted_duration_minutes' => 60,
@@ -69,7 +69,7 @@ class VideoWorkReportUpdateLifecycleTest extends TestCase
     {
         [$user, $report] = $this->setupReport('atlas');
 
-        $response = $this->actingAs($user)->put(route('video-submissions.edit-rejected-report.update', $report), [
+        $response = $this->actingAs($user)->patch(route('video-submissions.rejected.update', $report), [
             'project_name' => 'minutes_data',
             'submission_date' => now()->toDateString(),
             'submitted_duration_minutes' => 60,

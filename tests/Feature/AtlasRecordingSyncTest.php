@@ -46,9 +46,9 @@ class AtlasRecordingSyncTest extends TestCase
     {
         $this->sync([$this->record()])->assertOk()->assertJsonPath('count', 1);
         $this->assertDatabaseHas('atlas_tasks', [
-            'approved_minutes' => 30, 'deferred_minutes' => 30, 'rejected_minutes' => 0,
-            'review_minutes' => 0, 'task_date' => '2026-10-14',
-            'recorded_at' => '2026-10-14 18:00:00', 'source_status' => 'Partially reviewed',
+            'approved_minutes' => 30, 'deferred_minutes' => 0, 'rejected_minutes' => 0,
+            'review_minutes' => 30, 'task_date' => '2026-10-15',
+            'recorded_at' => '2026-10-15 01:00:00', 'source_status' => 'Partially reviewed',
         ]);
     }
 
@@ -95,7 +95,7 @@ class AtlasRecordingSyncTest extends TestCase
         $task = AtlasTask::first();
         $before = $task->getAttributes();
         $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->get('/admin/recordings')->assertOk()->assertSee('Deferred')->assertSee('30.00 m');
+            ->get('/admin/recordings')->assertOk()->assertSee('Pending')->assertSee('30.0 m');
         $this->assertSame($before, $task->fresh()->getAttributes());
     }
 

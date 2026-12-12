@@ -22,8 +22,8 @@
 - **Verifikasi:** Jalankan `composer validate` dan cek sintaks PHP (`php -l`) pada file yang diubah.
 
 ## PHASE 3: Hijaukan Automated Test Suite
-- [ ] Perbaiki `database/factories/PartnerFactory.php`: hapus kolom legacy `account_number` dan `account_owner_name` yang sudah di-drop di migrasi.
-- [ ] Jalankan `php artisan test` dan perbaiki test yang gagal satu per satu (mulai dari `PartnerFactory` errors).
+- [x] Perbaiki `database/factories/PartnerFactory.php`: hapus kolom legacy `account_number` dan `account_owner_name` yang sudah di-drop di migrasi.
+- [x] Jalankan `php artisan test` dan perbaiki test yang gagal satu per satu (mulai dari `PartnerFactory` errors).
 - **Verifikasi:** `php artisan test` wajib **100% PASSED** sebelum masuk ke Phase 4.
 
 ## PHASE 4: Pembersihan Kode Mati & Duplikasi (Butuh Konfirmasi Manual)
