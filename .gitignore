@@ -37,3 +37,10 @@ Homestead.yaml
 Thumbs.db
 test_*.php
 query_*.php
+/.agents/
+/graphify-out/
+patch_*.py
+*.bat
+temp*
+tests_log.txt
+test_summary.txt
