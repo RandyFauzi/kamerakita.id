@@ -55,5 +55,13 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         );
+
+        \Illuminate\Support\Facades\Queue::failing(function (\Illuminate\Queue\Events\JobFailed $event): void {
+            app(\App\Services\ErrorAlertService::class)->handle($event->exception, [
+                'job' => $event->job->resolveName(),
+                'queue' => $event->job->getQueue(),
+                'connection' => $event->connectionName,
+            ]);
+        });
     }
 }

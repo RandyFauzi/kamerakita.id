@@ -19,6 +19,7 @@ Schedule::command('app:pull-mailbox-emails')
 
 Schedule::command('app:clean-expired-emails')->daily();
 Schedule::command('mailbox:prune-quarantine')->daily();
+Schedule::command('model:prune', ['--model' => \App\Models\SystemErrorLog::class])->daily();
 
 // Existing Hostinger schedule:run cron is sufficient. The HTTP button only enqueues.
 Schedule::command('robotics1618:sync --request')->everyTwoHours()->timezone('Asia/Makassar')

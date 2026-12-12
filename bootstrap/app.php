@@ -26,4 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || ($request->is('admin/finance', 'admin/finance/*') && $request->expectsJson()),
         );
+
+        $exceptions->reportable(function (\Throwable $e): void {
+            app(\App\Services\ErrorAlertService::class)->handle($e);
+        });
     })->create();
